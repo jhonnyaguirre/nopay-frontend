@@ -45,11 +45,15 @@ export default function AdminSidebar({
   mobileOpen,
   onMobileClose,
 }: AdminSidebarProps) {
-  const pathname = usePathname();
+  /*
+   * Next.js puede tipar usePathname() como string | null.
+   * Convertimos null en string vacío para evitar errores
+   * durante el build de producción.
+   */
+  const pathname = usePathname() ?? "";
 
   /*
-   * Si Next cambia la ruta por cualquier motivo,
-   * cerramos el drawer móvil.
+   * Si cambia la ruta, cerramos el drawer móvil.
    */
   useEffect(() => {
     onMobileClose();
@@ -135,7 +139,6 @@ export default function AdminSidebar({
                 `,
             ].join(" ")}
           >
-            {/* Icono */}
             <div
               className={[
                 `
@@ -164,12 +167,10 @@ export default function AdminSidebar({
               />
             </div>
 
-            {/* Texto */}
             <span className="min-w-0 flex-1 truncate">
               {item.label}
             </span>
 
-            {/* Indicador */}
             <ChevronRight
               className={[
                 `
@@ -294,7 +295,6 @@ export default function AdminSidebar({
           sm:p-5
         "
       >
-        {/* Decoración */}
         <div
           className="
             pointer-events-none
@@ -341,9 +341,7 @@ export default function AdminSidebar({
 
   return (
     <>
-      {/* =========================================================
-          SIDEBAR DESKTOP
-      ========================================================== */}
+      {/* SIDEBAR DESKTOP */}
       <aside
         className="
           hidden
@@ -365,9 +363,7 @@ export default function AdminSidebar({
         </div>
       </aside>
 
-      {/* =========================================================
-          OVERLAY MÓVIL / TABLET
-      ========================================================== */}
+      {/* OVERLAY MÓVIL / TABLET */}
       <div
         aria-hidden="true"
         onClick={onMobileClose}
@@ -388,9 +384,7 @@ export default function AdminSidebar({
         ].join(" ")}
       />
 
-      {/* =========================================================
-          DRAWER MÓVIL / TABLET
-      ========================================================== */}
+      {/* DRAWER MÓVIL / TABLET */}
       <aside
         role="dialog"
         aria-modal="true"
