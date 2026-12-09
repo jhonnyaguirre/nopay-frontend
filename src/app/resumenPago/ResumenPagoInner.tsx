@@ -475,10 +475,64 @@ export default function ResumenPago() {
     try {
       // 1. Primero guarda/actualiza facturación
       await guardarDatosFacturacion();
+      // NOPAY_SAS_V5 / catálogo de precios compartido
+      const paymentSession = SessionPaymentManager.obtener();
+
+      const secuencialServicioPago = Number(
+        paymentSession?.secuencialServicio || 0
+      );
+
+      const secuencialProcesoPago = Number(
+        paymentSession?.secuencialProceso || servicio || 0
+      );
+
+      let valorPago = valor;
+
+      if (secuencialServicioPago > 0) {
+        const tokenPrecio = getWizardToken();
+
+        if (!tokenPrecio) {
+          throw new Error(
+            "No se pudo validar la sesión para consultar el precio vigente."
+          );
+        }
+
+        const precioResponse = await fetch(
+          `${API_BASE_URL}/servicios/${secuencialServicioPago}/precio-vigente`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${tokenPrecio}`,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        const precioData = await precioResponse.json().catch(() => null);
+
+        if (!precioResponse.ok || precioData?.valor == null) {
+          throw new Error(
+            precioData?.error ||
+              "No se pudo obtener el precio vigente del servicio."
+          );
+        }
+
+        const precioNumerico = Number(precioData.valor);
+
+        if (!Number.isFinite(precioNumerico) || precioNumerico <= 0) {
+          throw new Error("El precio vigente recibido no es válido.");
+        }
+
+        valorPago = precioNumerico.toFixed(2);
+      }
 
       // 2. Luego mantiene exactamente el flujo actual
       const payload = {
-        monto: valor,
+        monto: valorPago,
+        ...(secuencialServicioPago > 0 ? {
+          secuencialServicio: secuencialServicioPago,
+          secuencialProceso: secuencialProcesoPago,
+        } : {}),
         clienteId: cedula,
         tipoCredito,
         cuotas,
@@ -497,8 +551,8 @@ export default function ResumenPago() {
         productoNombre: servicio,
         productoDescripcion: `Transacción ${servicio} por ítem ${item}`,
         valBase0: 0.0,
-        valBaseImp: parseFloat((parseFloat(valor) / 1.15).toFixed(2)),
-        valIva: parseFloat((parseFloat(valor) - parseFloat(valor) / 1.15).toFixed(2)),
+        valBaseImp: parseFloat((parseFloat(valorPago) / 1.15).toFixed(2)),
+        valIva: parseFloat((parseFloat(valorPago) - parseFloat(valorPago) / 1.15).toFixed(2)),
       };
 
       const response = await fetch(`${API_BASE_URL}/pagos/checkout`, {
@@ -514,7 +568,14 @@ export default function ResumenPago() {
         const snapshot = {
           servicio,
           item,
-          valor,
+          valor: valorPago,
+          paymentContext: paymentSession?.paymentContext || "",
+          returnUrl:
+            paymentSession?.returnUrl || "/Usuario/ServiciosPorUsuario",
+          secuencialServicio:
+            paymentSession?.secuencialServicio || null,
+          secuencialProceso:
+            paymentSession?.secuencialProceso || servicio || null,
           cedula,
           titular: `${nombres} ${apellidos}`,
           metodo: tipoCredito === "00" ? "Corriente" : `Diferido (${cuotas} meses)`,

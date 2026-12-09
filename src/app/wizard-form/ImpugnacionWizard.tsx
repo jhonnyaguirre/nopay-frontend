@@ -244,40 +244,43 @@ export const generarPromptIAOptimista = (input: {
 };
 
 // ======================== COMPONENTES AUXILIARES MEMOIZADOS ========================
-const Notification = memo(({ message, onClose }: { message: string; onClose: () => void }) => (
+const Notification = memo(({ message, onClose }: { message: string; onClose: () => void }) => {
+  const warning = /faltan datos|expirado|inválida|inicia sesión|solo imágenes|supera 5 MB/i.test(message);
+  return (
   <motion.div
     initial={{ opacity: 0, y: 18, scale: 0.98 }}
     animate={{ opacity: 1, y: 0, scale: 1 }}
     exit={{ opacity: 0, y: 18, scale: 0.98 }}
-    className="fixed bottom-4 right-4 z-[80] w-[calc(100%-2rem)] max-w-md"
+    className="fixed right-4 top-20 z-[80] w-[calc(100%-2rem)] max-w-md sm:bottom-4 sm:top-auto" role="status" aria-live="polite"
   >
-    <div className="rounded-2xl border border-emerald-200 bg-white/95 p-4 shadow-2xl backdrop-blur-xl">
+    <div className={cn("rounded-2xl border bg-white/95 p-4 shadow-2xl backdrop-blur-xl", warning ? "border-amber-200" : "border-red-200")}>
       <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
-          <Check className="h-5 w-5 text-emerald-600" />
+        <div className={cn("mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", warning ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-600")}>
+          {warning ? <AlertTriangle className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-900">Notificación</p>
+          <p className="text-sm font-semibold text-slate-900">{warning ? "Revisa esta información" : "No se pudo completar la operación"}</p>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">{message}</p>
         </div>
-        <button onClick={onClose} className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
+        <button onClick={onClose} type="button" aria-label="Cerrar notificación" className="min-h-[44px] min-w-[44px] rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
           <X className="h-4 w-4" />
         </button>
       </div>
     </div>
   </motion.div>
-));
+  );
+});
 Notification.displayName = "Notification";
 
 const SectionCard = memo(({ title, description, icon, children }: any) => (
-  <div className="rounded-[28px] border border-slate-200/80 bg-white/90 p-6 shadow-[0_20px_80px_-30px_rgba(15,23,42,0.35)] backdrop-blur-xl sm:p-8">
-    <div className="mb-8 flex items-start gap-4">
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1d4ed8] to-[#06b6d4] text-white shadow-lg shadow-cyan-500/20">
+  <div className="rounded-[24px] border border-slate-200/80 bg-white/90 p-4 shadow-sm backdrop-blur-xl sm:p-6">
+    <div className="mb-5 flex items-start gap-3 sm:mb-6">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1d4ed8] to-[#06b6d4] text-white sm:h-12 sm:w-12">
         {icon}
       </div>
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h2>
-        {description && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">{description}</p>}
+        <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{title}</h2>
+        {description && <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">{description}</p>}
       </div>
     </div>
     {children}
@@ -285,20 +288,23 @@ const SectionCard = memo(({ title, description, icon, children }: any) => (
 ));
 SectionCard.displayName = "SectionCard";
 
-const Field = memo(({ label, error, icon, children }: any) => (
+const Field = memo(({ label, error, icon, children, htmlFor }: any) => (
   <div>
-    <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
+    <label htmlFor={htmlFor} className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
       {icon && <span className="text-slate-400">{icon}</span>}
       {label}
     </label>
     {children}
-    {error && <p className="mt-2 flex items-center gap-2 text-sm text-red-600"><AlertCircle className="h-4 w-4" />{error}</p>}
+    {error && <p id={htmlFor ? `${htmlFor}-error` : undefined} role="alert" className="mt-2 flex items-center gap-2 text-sm text-red-600"><AlertCircle className="h-4 w-4" />{error}</p>}
   </div>
 ));
 Field.displayName = "Field";
 
-const TextInput = memo(({ value, onChange, placeholder, error, type = "text", disabled = false }: any) => (
+const TextInput = memo(({ id, value, onChange, placeholder, error, type = "text", disabled = false }: any) => (
   <input
+    id={id}
+    aria-invalid={Boolean(error)}
+    aria-describedby={error && id ? `${id}-error` : undefined}
     type={type}
     disabled={disabled}
     value={value}
@@ -314,8 +320,11 @@ const TextInput = memo(({ value, onChange, placeholder, error, type = "text", di
 ));
 TextInput.displayName = "TextInput";
 
-const SelectInput = memo(({ value, onChange, error, children, disabled = false }: any) => (
+const SelectInput = memo(({ id, value, onChange, error, children, disabled = false }: any) => (
   <select
+    id={id}
+    aria-invalid={Boolean(error)}
+    aria-describedby={error && id ? `${id}-error` : undefined}
     disabled={disabled}
     value={value}
     onChange={(e) => onChange(e.target.value)}
@@ -332,156 +341,99 @@ const SelectInput = memo(({ value, onChange, error, children, disabled = false }
 SelectInput.displayName = "SelectInput";
 
 const SummaryItem = memo(({ label, value, icon }: any) => (
-  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-    <div className="mb-2 flex items-center gap-2">
+  <div className="min-w-0 border-b border-slate-200 py-3">
+    <div className="mb-1 flex items-center gap-2">
       {icon && <div className="text-slate-400">{icon}</div>}
-      <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">{label}</span>
+      <span className="text-xs font-medium text-slate-500">{label}</span>
     </div>
-    <div className="text-sm font-medium text-slate-800 sm:text-[15px]">
+    <div className="break-words text-sm font-semibold text-slate-800 sm:text-[15px]">
       {value || <span className="italic text-slate-400">No especificado</span>}
     </div>
   </div>
 ));
 SummaryItem.displayName = "SummaryItem";
 
-const STEPS = [
-  { id: 1, label: "Ubicación", icon: MapPin },
-  { id: 2, label: "Multa", icon: AlertTriangle },
-  { id: 3, label: "Documentos", icon: FileText },
-  { id: 4, label: "Vehículo", icon: Car },
-  { id: 5, label: "Revisión", icon: ClipboardList },
-  { id: 6, label: "Análisis IA", icon: ShieldCheck },
-  { id: 7, label: "Confirmación", icon: Check },
+const VISIBLE_PHASES = [
+  { label: "Tu multa", short: "Tu multa", first: 1, last: 2, icon: Radar },
+  { label: "Documentación y vehículo", short: "Documentación", first: 3, last: 4, icon: FileText },
+  { label: "Revisión y pago", short: "Finalización", first: 5, last: 7, icon: ShieldCheck },
 ];
 
-const Stepper = memo(({ step, completedSteps }: { step: number; completedSteps: number[] }) => (
-  <div className="rounded-[28px] border border-slate-200/80 bg-white/90 p-5 shadow-[0_20px_80px_-30px_rgba(15,23,42,0.35)] backdrop-blur-xl sm:p-6">
-    <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-700">Flujo de impugnación</p>
-        <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Sólo necesitamos un poco de información</h1>
-        <p className="mt-1 text-sm text-slate-600">Completa cada etapa de forma clara y ordenada.</p>
+const Stepper = memo(({ step, completedSteps }: { step: number; completedSteps: number[] }) => {
+  const phase = VISIBLE_PHASES.findIndex((item) => step >= item.first && step <= item.last);
+  return (
+    <section className="rounded-[24px] border border-slate-200/80 bg-white/90 p-4 shadow-sm backdrop-blur-xl sm:p-5" aria-label="Etapas de la solicitud">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold text-cyan-700">Impugnación de multas</p>
+          <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Revisemos tu multa</h1>
+          <p className="mt-1 text-sm text-slate-600">Te guiamos durante todo el proceso.</p>
+        </div>
+        <span className="rounded-full bg-cyan-50 px-3 py-1.5 text-xs font-semibold text-cyan-700">Etapa {phase + 1} de {VISIBLE_PHASES.length}</span>
       </div>
-      <div className="inline-flex items-center rounded-2xl bg-slate-50 px-4 py-2 text-sm text-slate-600">
-        Paso actual:&nbsp;<span className="font-bold text-slate-900">{step} de {STEPS.length}</span>
-      </div>
-    </div>
-
-    {/* Desktop */}
-    <div className="hidden lg:block">
-      <div className="flex items-start justify-between gap-2">
-        {STEPS.map((item, index) => {
+      <ol className="grid grid-cols-3 gap-2 sm:gap-3">
+        {VISIBLE_PHASES.map((item, index) => {
           const Icon = item.icon;
-          const isActive = step === item.id;
-          const isCompleted = completedSteps.includes(item.id);
-          const isPending = !isActive && !isCompleted;
+          const active = index === phase;
+          const complete = step > item.last && Array.from({ length: item.last - item.first + 1 }, (_, i) => item.first + i).every((id) => completedSteps.includes(id));
           return (
-            <React.Fragment key={item.id}>
-              <div className="flex min-w-[110px] flex-1 flex-col items-center text-center">
-                <div className="relative mb-3">
-                  <div className={cn(
-                    "flex h-14 w-14 items-center justify-center rounded-2xl border transition-all duration-300",
-                    isCompleted && "border-emerald-200 bg-emerald-500 text-white shadow-lg shadow-emerald-200/60",
-                    isActive && "border-cyan-200 bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-200/70 ring-4 ring-cyan-100",
-                    isPending && "border-slate-200 bg-slate-50 text-slate-400"
-                  )}>
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <div className={cn(
-                    "absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-bold",
-                    isCompleted && "border-emerald-200 bg-white text-emerald-600",
-                    isActive && "border-cyan-200 bg-white text-cyan-700",
-                    isPending && "border-slate-200 bg-white text-slate-400"
-                  )}>{item.id}</div>
+            <li key={item.first} aria-current={active ? "step" : undefined} className="min-w-0">
+              <div className={cn("flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-center sm:min-h-[52px] sm:flex-row sm:justify-start sm:gap-2 sm:p-3 sm:text-left", active ? "border-cyan-200 bg-cyan-50" : "border-slate-200 bg-white")}>
+                <div className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-xl sm:h-9 sm:w-9", active ? "bg-gradient-to-br from-cyan-500 to-blue-600 text-white" : complete ? "bg-emerald-50 text-emerald-600" : "bg-slate-50 text-slate-500")}>
+                  {complete ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
                 </div>
-                <p className={cn("text-sm font-semibold", isActive && "text-slate-900", isCompleted && "text-emerald-700", isPending && "text-slate-500")}>{item.label}</p>
-                <p className={cn("mt-1 text-xs", isActive && "text-cyan-700", isCompleted && "text-emerald-600", isPending && "text-slate-400")}>
-                  {isCompleted ? "Completado" : isActive ? "En curso" : "Pendiente"}
-                </p>
+                <div className="min-w-0">
+                  <span className={cn("block break-words text-xs font-semibold sm:text-sm", active ? "text-cyan-700" : complete ? "text-emerald-700" : "text-slate-600")}><span className="sm:hidden">{item.short}</span><span className="hidden sm:inline">{item.label}</span></span>
+                  <span className="hidden text-xs text-slate-500 sm:block">{complete ? "Completada" : active ? "En curso" : "Pendiente"}</span>
+                </div>
               </div>
-              {index < STEPS.length - 1 && (
-                <div className="mt-7 flex flex-1 items-center">
-                  <div className="h-[3px] w-full rounded-full bg-slate-200">
-                    <div className={cn("h-[3px] rounded-full transition-all duration-500", step > item.id ? "w-full bg-gradient-to-r from-emerald-400 to-cyan-500" : "w-0 bg-transparent")} />
-                  </div>
-                </div>
-              )}
-            </React.Fragment>
+              <div className={cn("mt-2 h-1 rounded-full", complete ? "bg-emerald-500" : active ? "bg-gradient-to-r from-cyan-500 to-blue-600" : "bg-slate-200")} />
+            </li>
           );
         })}
-      </div>
-    </div>
-
-    {/* Mobile */}
-    <div className="lg:hidden">
-      <div className="mb-4 flex items-center gap-4 rounded-2xl border border-cyan-100 bg-gradient-to-r from-cyan-50 to-blue-50 p-4">
-        {(() => {
-          const currentStep = STEPS.find((s) => s.id === step);
-          if (!currentStep) return null;
-          const CurrentIcon = currentStep.icon;
-          return (
-            <>
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg">
-                <CurrentIcon className="h-6 w-6" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-700">Paso actual</p>
-                <p className="truncate text-base font-bold text-slate-900">{currentStep.label}</p>
-                <p className="text-sm text-slate-600">{step} de {STEPS.length}</p>
-              </div>
-            </>
-          );
-        })()}
-      </div>
-      <div className="mb-3 h-2 overflow-hidden rounded-full bg-slate-200">
-        <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 transition-all duration-500" style={{ width: `${(step / STEPS.length) * 100}%` }} />
-      </div>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-        {STEPS.map((item) => {
-          const Icon = item.icon;
-          const isActive = step === item.id;
-          const isCompleted = completedSteps.includes(item.id);
-          const isPending = !isActive && !isCompleted;
-          return (
-            <div key={item.id} className="flex flex-col items-center gap-2">
-              <div className={cn(
-                "flex h-11 w-11 items-center justify-center rounded-xl border transition-all",
-                isCompleted && "border-emerald-200 bg-emerald-500 text-white",
-                isActive && "border-cyan-200 bg-gradient-to-br from-cyan-500 to-blue-600 text-white ring-2 ring-cyan-100",
-                isPending && "border-slate-200 bg-slate-50 text-slate-400"
-              )}>
-                <Icon className="h-5 w-5" />
-              </div>
-              <span className={cn("text-center text-[11px] font-medium leading-tight", isActive && "text-slate-900", isCompleted && "text-emerald-700", isPending && "text-slate-500")}>
-                {item.label}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  </div>
-));
+      </ol>
+    </section>
+  );
+});
 Stepper.displayName = "Stepper";
+
+// Resumen de presentación: no monta de nuevo ningún paso ni ejecuta validaciones.
+const CompletedSection = ({ title, detail }: { title: string; detail: string }) => (
+  <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 shadow-sm">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><Check className="h-5 w-5" /></div>
+    <div className="min-w-0 flex-1">
+      <p className="text-sm font-semibold text-slate-900">{title}</p>
+      <p className="break-words text-xs leading-5 text-slate-600">{detail}</p>
+    </div>
+    <span className="hidden shrink-0 text-xs font-semibold text-emerald-700 sm:block">Completado</span>
+  </div>
+);
+
+const SummaryLine = ({ label, value }: { label: string; value: React.ReactNode }) => (
+  <div className="flex min-w-0 flex-col gap-1 border-b border-slate-100 py-2.5 last:border-0">
+    <dt className="text-xs font-medium text-slate-500">{label}</dt>
+    <dd className="break-words text-sm font-semibold leading-5 text-slate-800">{value}</dd>
+  </div>
+);
 
 // ======================== SUBCOMPONENTES DE PASOS ========================
 const Step1 = memo(({ formData, errors, setFormData }: any) => (
-  <SectionCard title="Ubicación de la infracción" description="Ingresa la dirección donde ocurrió el hecho." icon={<MapPin className="h-7 w-7" />}>
+  <SectionCard title="¿Dónde ocurrió la infracción?" description="Selecciona la provincia y el cantón de tu multa." icon={<MapPin className="h-7 w-7" />}>
     <div className="space-y-6">
       <div className="hidden">
-        <Field label="Dirección" error={errors.direccion} icon={<MapPin className="h-4 w-4" />}>
-          <TextInput value={formData.direccion} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, direccion: value }))} placeholder="Ejemplo: Av. Solano y Av. 12 de Abril" error={errors.direccion} />
+        <Field htmlFor="nopay-direccion" label="Dirección" error={errors.direccion} icon={<MapPin className="h-4 w-4" />}>
+          <TextInput id="nopay-direccion" value={formData.direccion} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, direccion: value }))} placeholder="Ejemplo: Av. Solano y Av. 12 de Abril" error={errors.direccion} />
         </Field>
       </div>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <Field label="Provincia" error={errors.provincia} icon={<Globe className="h-4 w-4" />}>
-          <SelectInput value={formData.provincia} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, provincia: value }))} error={errors.provincia}>
+        <Field htmlFor="nopay-provincia" label="Provincia" error={errors.provincia} icon={<Globe className="h-4 w-4" />}>
+          <SelectInput id="nopay-provincia" value={formData.provincia} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, provincia: value }))} error={errors.provincia}>
             <option value="">Seleccione una opción</option>
             <option value="Azuay">Azuay</option>
           </SelectInput>
         </Field>
-        <Field label="Ciudad" error={errors.ciudad} icon={<Building className="h-4 w-4" />}>
-          <SelectInput value={formData.ciudad} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, ciudad: value }))} error={errors.ciudad}>
+        <Field htmlFor="nopay-ciudad" label="Ciudad" error={errors.ciudad} icon={<Building className="h-4 w-4" />}>
+          <SelectInput id="nopay-ciudad" value={formData.ciudad} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, ciudad: value }))} error={errors.ciudad}>
             <option value="">Seleccione un cantón</option>
             {["Cuenca", "Camilo Ponce Enríquez", "Chordeleg", "El Pan", "Girón", "Guachapala", "Gualaceo", "Nabón", "Oña", "Paute", "Pucará", "San Fernando", "Santa Isabel", "Sevilla de Oro", "Sigsig"].map((canton) => (
               <option key={canton} value={canton}>{canton}</option>
@@ -495,27 +447,31 @@ const Step1 = memo(({ formData, errors, setFormData }: any) => (
 Step1.displayName = "Step1";
 
 const Step2 = memo(({ formData, errors, setFormData }: any) => (
-  <SectionCard title="Detalles principales de la multa" description="Selecciona cómo fue emitida la multa y la entidad que la generó." icon={<Radar className="h-7 w-7" />}>
+  <SectionCard title="Cuéntanos cómo recibiste la multa" description="Selecciona el tipo de infracción y la institución que la emitió." icon={<Radar className="h-7 w-7" />}>
     <div className="space-y-8">
-      <Field label="¿Cómo fue multado?" error={errors.tipoMulta} icon={<AlertTriangle className="h-4 w-4" />}>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <Field label="Tipo de citación" error={errors.tipoMulta} icon={<AlertTriangle className="h-4 w-4" />}>
+        <div className="grid grid-cols-2 gap-3">
           {["Radar Móvil", "Radar Fijo", "Agente Tránsito", "Otro"].map((tipo) => (
-            <button key={tipo} type="button" onClick={() => setFormData((prev: any) => ({ ...prev, tipoMulta: tipo }))} className={cn(
-              "rounded-2xl border px-4 py-4 text-left transition",
+            <button key={tipo} type="button" aria-pressed={formData.tipoMulta === tipo} onClick={() => setFormData((prev: any) => ({ ...prev, tipoMulta: tipo }))} className={cn(
+              "min-w-0 rounded-2xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-600 sm:p-4",
               formData.tipoMulta === tipo ? "border-cyan-300 bg-cyan-50 ring-2 ring-cyan-100" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
             )}>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-slate-800">{tipo}</span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-cyan-700">
+                  {tipo === "Radar Móvil" ? <Radar className="h-6 w-6" /> : tipo === "Radar Fijo" ? <Radar className="h-6 w-6" /> : tipo === "Agente Tránsito" ? <User className="h-6 w-6" /> : <FileText className="h-6 w-6" />}
+                </div>
                 <div className={cn("flex h-5 w-5 items-center justify-center rounded-full border", formData.tipoMulta === tipo ? "border-cyan-600 bg-cyan-600 text-white" : "border-slate-300")}>
                   {formData.tipoMulta === tipo && <Check className="h-3 w-3" />}
                 </div>
               </div>
+              <p className="mt-3 text-sm font-semibold text-slate-800">{tipo === "Agente Tránsito" ? "Agente de tránsito" : tipo}</p>
+              <p className="mt-1 text-xs leading-5 text-slate-600">{tipo === "Radar Móvil" ? "Control móvil" : tipo === "Radar Fijo" ? "Dispositivo fijo" : tipo === "Agente Tránsito" ? "Citación de un agente" : "Otra modalidad"}</p>
             </button>
           ))}
         </div>
       </Field>
-      <Field label="Agencia emisora" error={errors.agencia} icon={<Shield className="h-4 w-4" />}>
-        <SelectInput value={formData.agencia} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, agencia: value }))} error={errors.agencia}>
+      <Field htmlFor="nopay-agencia" label="Agencia emisora" error={errors.agencia} icon={<Shield className="h-4 w-4" />}>
+        <SelectInput id="nopay-agencia" value={formData.agencia} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, agencia: value }))} error={errors.agencia}>
           <option value="">Seleccione la agencia</option>
           <option value="ANT">ANT (Agencia Nacional de Tránsito)</option>
           <option value="Agencia Municipal">Municipal (EMOV, AMT, ATM, etc)</option>
@@ -527,7 +483,7 @@ const Step2 = memo(({ formData, errors, setFormData }: any) => (
 Step2.displayName = "Step2";
 
 const Step3 = memo(({ errors }: any) => (
-  <SectionCard title="Documentos requeridos" description="En esta sección puedes completar la carga documental obligatoria del servicio." icon={<FileText className="h-7 w-7" />}>
+  <SectionCard title="Preparemos tus documentos" description="Completa la documentación requerida para tu solicitud antes de continuar." icon={<FileText className="h-7 w-7" />}>
     <div className="rounded-[24px] border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
       <CargaDocumentosServicio />
     </div>
@@ -953,8 +909,8 @@ const ImpugnacionWizard = () => {
         <main className="mx-auto flex min-h-[70vh] max-w-7xl items-center justify-center px-4 py-10">
           <div className="rounded-[28px] border border-slate-200/80 bg-white/90 px-8 py-10 text-center shadow-[0_20px_80px_-30px_rgba(15,23,42,0.35)] backdrop-blur-xl">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-cyan-50"><Loader2 className="h-8 w-8 animate-spin text-cyan-600" /></div>
-            <h2 className="text-xl font-bold text-slate-900">Cargando proceso</h2>
-            <p className="mt-2 text-sm text-slate-600">Estamos preparando tu entorno seguro.</p>
+            <h2 className="text-xl font-bold text-slate-900">Preparando tu solicitud</h2>
+            <p className="mt-2 text-sm text-slate-600">Estamos cargando la información necesaria para comenzar.</p>
           </div>
         </main>
         <Footer />
@@ -969,7 +925,7 @@ const ImpugnacionWizard = () => {
     const currentProgress = Math.min(100, Math.max(20, ((Math.max(securityStage, 0) + 1) / securityMessages.length) * 100));
 
     return (
-      <div className="fixed inset-0 z-[9999] overflow-hidden bg-slate-950 text-white">
+      <div className="fixed inset-0 z-[9999] overflow-y-auto bg-slate-950 text-white">
         <NoPayBackground />
 
         <div className="absolute inset-0 bg-slate-950/35 backdrop-blur-[2px]" />
@@ -990,7 +946,7 @@ const ImpugnacionWizard = () => {
               Preparando tu redirección
             </h1>
             <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-200 sm:text-base">
-              Estamos protegiendo tu información y creando el canal seguro para continuar con el pago.
+              Estamos preparando tu solicitud para continuar a la pantalla de pago.
             </p>
 
             <div className="mt-8 rounded-3xl border border-white/10 bg-black/20 p-4 text-left">
@@ -999,7 +955,7 @@ const ImpugnacionWizard = () => {
                   <Loader2 className="h-5 w-5 animate-spin" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-white">{currentSecurityMessage.text}</p>
+                  <p className="text-sm font-bold text-white">{securityStage === securityMessages.length - 1 ? "Preparando el envío de tu solicitud" : "Preparando la transición al pago"}</p>
                   <p className="mt-1 text-xs text-slate-300">No cierres esta ventana durante el proceso.</p>
                 </div>
               </div>
@@ -1029,10 +985,23 @@ const ImpugnacionWizard = () => {
     <>
       <Header />
       <main className="relative z-10 px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl space-y-6">
+        <div className="mx-auto max-w-7xl space-y-4 sm:space-y-5">
           <Stepper step={step} completedSteps={completedSteps} />
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-w-0">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5">
+            <div className="min-w-0 space-y-3">
+              {step > 1 && (
+                <div aria-label="Secciones anteriores" className="space-y-2">
+                  {step > 2 && completedSteps.includes(1) && completedSteps.includes(2) ? (
+                    <CompletedSection title="Información de tu multa" detail={`${formData.provincia} · ${formData.ciudad} · ${formData.tipoMulta} · ${formData.agencia}`} />
+                  ) : step === 2 && completedSteps.includes(1) ? (
+                    <CompletedSection title="Ubicación de la infracción" detail={`${formData.provincia} · ${formData.ciudad}`} />
+                  ) : null}
+                  {step > 3 && completedSteps.includes(3) && (
+                    <CompletedSection title={step > 4 && completedSteps.includes(4) ? "Documentación y citación" : "Documentos requeridos"} detail={step > 4 && completedSteps.includes(4) ? `${vehiculoDescripcion} · ${formData.numeroCitacion} · ${formData.archivos.length} archivo(s) adicional(es)` : "Etapa anterior completada. Puedes volver con Anterior."} />
+                  )}
+                  {step > 5 && completedSteps.includes(5) && <CompletedSection title="Revisión de información" detail="Datos y aceptaciones de la solicitud revisados." />}
+                </div>
+              )}
               <AnimatePresence mode="wait">
                 {step === 1 && (
                   <motion.div key="step-1" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -18 }} transition={{ duration: 0.28 }}>
@@ -1051,79 +1020,151 @@ const ImpugnacionWizard = () => {
                 )}
                 {step === 4 && (
                   <motion.div key="step-4" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -18 }} transition={{ duration: 0.28 }}>
-                    <SectionCard title="Vehículo y evidencia de la multa" description="Selecciona el vehículo relacionado y, si lo deseas, adjunta imágenes de la citación para realizar lectura OCR automática." icon={<Car className="h-7 w-7" />}>
-                      <div className="space-y-8">
-                        <Field label="Vehículo" error={errors.vehiculo} icon={<Car className="h-4 w-4" />}>
-                          <SelectInput value={formData.vehiculo} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, vehiculo: value }))} error={errors.vehiculo}>
+                    <SectionCard title="Selecciona tu vehículo y citación" description="Elige la multa que deseas impugnar o adjunta su citación." icon={<Car className="h-7 w-7" />}>
+                      <div className="space-y-6">
+                        <Field htmlFor="nopay-vehiculo" label="Vehículo (obligatorio)" error={errors.vehiculo} icon={<Car className="h-4 w-4" />}>
+                          <SelectInput id="nopay-vehiculo" value={formData.vehiculo} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, vehiculo: value }))} error={errors.vehiculo}>
                             <option value="">Seleccione su vehículo</option>
                             {vehiculosUsuario.map((v) => (<option key={v.secuencial} value={v.secuencial}>{v.descripcion}</option>))}
                           </SelectInput>
                         </Field>
-                        <div className="rounded-[24px] border border-slate-200 bg-slate-50/70 p-5">
-                          <div className="mb-4 flex items-center justify-between gap-4">
-                            <div><h3 className="text-lg font-bold text-slate-900">Cargar imágenes de la citación</h3><p className="mt-1 text-sm text-slate-600">{hayMultas ? "Opcional. Formatos permitidos: JPG, JPEG, PNG o PDF. Máximo 5 MB por archivo." : "Obligatorio (no hay multas registradas)."}</p></div>
-                            {hayMultas && (<button type="button" onClick={scrollToMultas} className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 bg-gradient-to-br from-white to-amber-50/70 px-5 py-2.5 text-sm font-semibold text-amber-800 shadow-sm transition-all duration-300 hover:scale-[1.02] hover:border-amber-300 hover:from-amber-50 hover:to-amber-100 hover:shadow-md"><X className="h-4 w-4" />Omitir y seleccionar la detectada</button>)}
+                        {cargandoMultas && (
+                          <div role="status" className="rounded-2xl border border-slate-200 bg-white p-4">
+                            <div className="flex items-center gap-2 text-sm font-medium text-cyan-700"><Loader2 className="h-5 w-5 animate-spin" /> Consultando multas del vehículo...</div>
+                            <div aria-hidden="true" className="mt-4 grid gap-2 motion-safe:animate-pulse"><div className="h-12 rounded-xl bg-slate-100" /><div className="h-12 rounded-xl bg-slate-100" /></div>
                           </div>
-                          {isProcessing && (<div className="mb-5 rounded-2xl border border-cyan-200 bg-cyan-50 p-4"><div className="flex items-center gap-3"><Loader2 className="h-5 w-5 animate-spin text-cyan-600" /><div className="h-2 flex-1 overflow-hidden rounded-full bg-cyan-100"><div className="h-full rounded-full bg-cyan-600 transition-all" style={{ width: `${ocrProgress}%` }} /></div><span className="text-sm font-semibold text-cyan-700">{ocrProgress}%</span></div><p className="mt-2 text-sm text-cyan-700">Procesando OCR y extrayendo datos de la imagen...</p></div>)}
-                          <label className="group flex cursor-pointer flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-slate-300 bg-white px-6 py-10 text-center transition hover:border-cyan-300 hover:bg-cyan-50/40">
-                            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 transition group-hover:bg-cyan-100"><UploadCloud className="h-8 w-8 text-cyan-600" /></div>
-                            <p className="text-sm font-semibold text-slate-800">Haz clic para cargar archivos</p>
-                            <p className="mt-1 text-sm text-slate-500">También puedes arrastrarlos aquí</p>
-                            <input ref={fileInputRef} type="file" className="hidden" multiple accept="image/*,application/pdf" onChange={handleFileChange} />
-                          </label>
-                        </div>
-                        {cargandoMultas && (<div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-6"><Loader2 className="h-6 w-6 animate-spin text-cyan-600" /></div>)}
+                        )}
                         {multasVehiculo.length > 0 && !cargandoMultas && (
-                          <div ref={multasPanelRef} className="overflow-hidden rounded-[24px] border border-slate-200 bg-white">
-                            <div className="border-b border-slate-200 px-5 py-4"><h3 className="text-lg font-bold text-slate-900">Multas detectadas para este vehículo</h3><p className="mt-1 text-sm text-slate-600">Puedes seleccionar una multa para precargar la información.</p></div>
-                            <div className="overflow-x-auto">
-                              <table className="min-w-full text-sm"><thead className="bg-slate-50"><tr className="text-left text-slate-600"><th className="px-4 py-3">Sel.</th><th className="px-4 py-3">N° Infracción</th><th className="px-4 py-3">Ente</th><th className="px-4 py-3">Fecha</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Rubro</th></tr></thead><tbody className="divide-y divide-slate-200">{multasVehiculo.map((multa) => (<tr key={multa.secuencial} onClick={() => { setMultaSeleccionada(multa); setFormData((prev: any) => ({ ...prev, numeroCitacion: multa.secuencia_1 || multa.id_factura, fechaCitacion: multa.fecha_emision.split(" ")[0] })); }} className={cn("cursor-pointer transition hover:bg-slate-50", multaSeleccionada?.secuencial === multa.secuencial && "bg-cyan-50")}><td className="px-4 py-3"><input type="radio" name="multaSeleccionada" checked={multaSeleccionada?.secuencial === multa.secuencial} onChange={() => {}} className="h-4 w-4 accent-cyan-600" /></td><td className="px-4 py-3 font-medium text-slate-800">{multa.secuencia_1 || multa.id_factura}</td><td className="px-4 py-3 text-slate-600">{multa.ente}</td><td className="px-4 py-3 text-slate-600">{multa.fecha_emision}</td><td className="px-4 py-3 font-semibold text-slate-800">${multa.total.toFixed(2)}</td><td className="px-4 py-3 text-slate-600">{multa.rubro}</td></tr>))}</tbody></table>
+                          <div ref={multasPanelRef} className="scroll-mt-24 rounded-[24px] border border-slate-200 bg-white p-3 sm:p-4">
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                              <h3 className="text-base font-bold text-slate-900">Multas disponibles</h3>
+                              <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-700">{multasVehiculo.length} {multasVehiculo.length === 1 ? "citación" : "citaciones"}</span>
+                            </div>
+                            <p className="mb-3 text-sm text-slate-600">Selecciona una para precargar su número y fecha.</p>
+                            <div className="grid gap-2">
+                              {multasVehiculo.map((multa) => (
+                                <button key={multa.secuencial} type="button" aria-pressed={multaSeleccionada?.secuencial === multa.secuencial} onClick={() => { setMultaSeleccionada(multa); setFormData((prev: any) => ({ ...prev, numeroCitacion: multa.secuencia_1 || multa.id_factura, fechaCitacion: multa.fecha_emision.split(" ")[0] })); }}
+                                  className={cn("min-w-0 rounded-2xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-600 sm:p-4", multaSeleccionada?.secuencial === multa.secuencial ? "border-cyan-300 bg-cyan-50 ring-1 ring-cyan-200" : "border-slate-200 bg-white hover:bg-slate-50")}>
+                                  <div className="flex items-start gap-3">
+                                    <span aria-hidden="true" className={cn("mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", multaSeleccionada?.secuencial === multa.secuencial ? "border-cyan-600 bg-cyan-600 text-white" : "border-slate-300 bg-white")}>
+                                      {multaSeleccionada?.secuencial === multa.secuencial && <Check className="h-3 w-3" />}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="break-words text-sm font-bold text-slate-900">Citación {multa.secuencia_1 || multa.id_factura}</p>
+                                      <p className="mt-1 break-words text-xs leading-5 text-slate-600">{multa.ente} · {multa.fecha_emision}</p>
+                                    </div>
+                                    <span className="shrink-0 text-base font-bold tabular-nums text-slate-900 sm:text-lg">${multa.total.toFixed(2)}</span>
+                                  </div>
+                                  <p className="mt-2 break-words pl-8 text-sm leading-5 text-slate-600">{multa.rubro}</p>
+                                </button>
+                              ))}
                             </div>
                           </div>
                         )}
+                        {formData.vehiculo && !cargandoMultas && !hayMultas && (
+                          <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-cyan-700" /><div><p className="font-semibold text-slate-900">No hay citaciones disponibles para seleccionar</p><p className="mt-1">Puedes continuar adjuntando la citación que deseas impugnar.</p></div></div>
+                        )}
+                        <div className="rounded-[24px] border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+                          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1"><h3 className="text-base font-bold text-slate-900">Adjunta tu citación</h3><p className="mt-1 text-sm text-slate-600">{hayMultas ? "Opcional si existen multas registradas." : "Requerido cuando no hay multas registradas."}</p></div>
+                            {hayMultas && (<button type="button" onClick={scrollToMultas} className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50"><ChevronLeft className="h-4 w-4" />Omitir y seleccionar la detectada</button>)}
+                          </div>
+                          {isProcessing && (<div role="status" className="mb-4 rounded-2xl border border-cyan-200 bg-cyan-50 p-3"><div className="flex items-center gap-3"><Loader2 className="h-5 w-5 shrink-0 animate-spin text-cyan-600" /><div role="progressbar" aria-label="Lectura OCR" aria-valuenow={ocrProgress} aria-valuemin={0} aria-valuemax={100} className="h-2 flex-1 overflow-hidden rounded-full bg-cyan-100"><div className="h-full rounded-full bg-cyan-600 transition-all" style={{ width: `${ocrProgress}%` }} /></div><span className="text-sm font-semibold text-cyan-700">{ocrProgress}%</span></div><p className="mt-2 text-sm text-cyan-700">Estamos leyendo los datos de tu imagen...</p></div>)}
+                          <label className="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-6 text-center transition hover:border-cyan-300 hover:bg-cyan-50/40 focus-within:ring-4 focus-within:ring-cyan-100">
+                            <UploadCloud className="h-8 w-8 text-cyan-600" />
+                            <span className="text-sm font-bold text-cyan-700">Seleccionar archivos</span>
+                            <span className="text-xs leading-5 text-slate-600">Imágenes o PDF · Hasta 5 MB por archivo (las imágenes grandes pueden comprimirse).</span>
+                            <input ref={fileInputRef} type="file" className="sr-only" multiple accept="image/*,application/pdf" onChange={handleFileChange} />
+                          </label>
+                          {errors.archivos && <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-red-600"><AlertCircle className="h-4 w-4 shrink-0" />{errors.archivos}</p>}
+                        </div>
                         {formData.archivos.length > 0 ? (
-                          <div className="space-y-4">
+                          <div className="space-y-3">
                             {formData.archivos.map((file, index) => (
-                              <div key={index} className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm">
-                                <div className="flex items-start gap-4 p-4 sm:p-5">
-                                  {file.type.startsWith("image/") && file.preview ? (<img src={file.preview} alt="Previsualización" className="h-16 w-16 rounded-2xl border border-slate-200 object-cover" />) : (<div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50"><FileText className="h-7 w-7 text-slate-400" />{file.type === "application/pdf" && <span className="absolute mt-8 text-[10px] font-bold text-slate-500">PDF</span>}</div>)}
-                                  <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{file.name}</p><p className="mt-1 text-xs text-slate-500">{file.type === "application/pdf" ? "Documento PDF" : "Archivo de imagen"}</p></div><button type="button" onClick={() => removeFile(index)} className="rounded-xl border border-slate-200 p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600"><X className="h-4 w-4" /></button></div>
-                                    {formData.ocrResults[index] && (<div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4"><div className={formData.ocrResults[index].confidence >= 70 ? "flex items-center gap-2 text-sm font-medium text-emerald-700" : "flex items-start gap-2 text-sm text-amber-700"}>{formData.ocrResults[index].confidence >= 70 ? <><Check className="h-4 w-4" /> Reconocimiento confiable ({formData.ocrResults[index].confidence}%)</> : <><AlertCircle className="mt-0.5 h-4 w-4" /> Algunos datos pueden requerir revisión manual.</>}</div><div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2"><div><label className="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Número de citación</label><div className="flex gap-2"><TextInput value={formData.numeroCitacion} onChange={(value: string) => setFormData((prev: any) => ({ ...prev, numeroCitacion: value }))} error={errors.numeroCitacion} /><button type="button" onClick={() => { const detected = formData.ocrResults[index].extractedData.citationNumber; if (detected) setFormData((prev: any) => ({ ...prev, numeroCitacion: detected })); }} className="rounded-2xl bg-cyan-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-cyan-700">Usar</button></div></div><div><label className="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Fecha</label><div className="flex gap-2"><input type="date" value={formData.fechaCitacion} onChange={(e) => setFormData((prev: any) => ({ ...prev, fechaCitacion: e.target.value }))} className={cn("w-full rounded-2xl border bg-white px-4 py-3.5 text-sm outline-none transition focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100 sm:text-[15px]", errors.fechaCitacion ? "border-red-300" : "border-slate-200")} /><button type="button" onClick={() => { const detected = formData.ocrResults[index].extractedData.date; if (detected) setFormData((prev: any) => ({ ...prev, fechaCitacion: detected })); }} className="rounded-2xl bg-cyan-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-cyan-700">Usar</button></div>{errors.fechaCitacion && <p className="mt-2 text-sm text-red-600">{errors.fechaCitacion}</p>}</div></div><details className="mt-4 rounded-2xl border border-slate-200 bg-white p-4"><summary className="cursor-pointer text-sm font-semibold text-cyan-700">Ver texto reconocido</summary><div className="mt-3 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-3 font-mono text-xs text-slate-700">{formData.ocrResults[index].text}</div></details></div>)}
-                                  </div>
+                              <div key={index} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+                                <div className="flex items-center gap-3">
+                                  {file.type.startsWith("image/") && file.preview ? (<img src={file.preview} alt="Previsualización" className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover" />) : (<div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50"><FileText className="h-6 w-6 text-slate-400" /></div>)}
+                                  <div className="min-w-0 flex-1"><p className="break-all text-sm font-semibold text-slate-900">{file.name}</p><p className="mt-1 text-xs text-slate-500">{file.type === "application/pdf" ? "Documento PDF" : "Archivo de imagen"}</p></div>
+                                  <button type="button" aria-label={`Eliminar ${file.name}`} onClick={() => removeFile(index)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-600"><X className="h-4 w-4" /></button>
                                 </div>
+                                {formData.ocrResults[index] && (
+                                  <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
+                                    <div className={formData.ocrResults[index].confidence >= 70 ? "flex items-center gap-2 text-sm font-medium text-emerald-700" : "flex items-start gap-2 text-sm text-amber-700"}>
+                                      {formData.ocrResults[index].confidence >= 70 ? <><Check className="h-4 w-4 shrink-0" /> Lectura automática completada. Verifica los datos.</> : <><AlertCircle className="h-4 w-4 shrink-0" /> Algunos datos pueden requerir revisión manual.</>}
+                                    </div>
+                                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                      <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
+                                        <p className="text-xs text-slate-500">Número detectado</p>
+                                        <p className="mt-1 break-all text-sm font-semibold text-slate-900">{formData.ocrResults[index].extractedData.citationNumber || "No detectado"}</p>
+                                        <button type="button" onClick={() => { const detected = formData.ocrResults[index].extractedData.citationNumber; if (detected) setFormData((prev: any) => ({ ...prev, numeroCitacion: detected })); }} className="mt-2 min-h-[44px] rounded-xl bg-cyan-600 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-700">Usar número</button>
+                                      </div>
+                                      <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
+                                        <p className="text-xs text-slate-500">Fecha detectada</p>
+                                        <p className="mt-1 break-all text-sm font-semibold text-slate-900">{formData.ocrResults[index].extractedData.date || "No detectada"}</p>
+                                        <button type="button" onClick={() => { const detected = formData.ocrResults[index].extractedData.date; if (detected) setFormData((prev: any) => ({ ...prev, fechaCitacion: detected })); }} className="mt-2 min-h-[44px] rounded-xl bg-cyan-600 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-700">Usar fecha</button>
+                                      </div>
+                                    </div>
+                                    <p className="mt-3 text-xs text-slate-600">Confianza del reconocimiento: {formData.ocrResults[index].confidence}%</p>
+                                    <details className="mt-3 rounded-xl border border-slate-200 bg-white p-3"><summary className="cursor-pointer text-sm font-semibold text-cyan-700">Ver texto reconocido completo</summary><div className="mt-3 max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 font-mono text-xs text-slate-700">{formData.ocrResults[index].text}</div></details>
+                                  </div>
+                                )}
                               </div>
                             ))}
                           </div>
-                        ) : multaSeleccionada && (<div className="rounded-[24px] border border-slate-200 bg-white p-5"><h4 className="text-lg font-bold text-slate-900">Detalles de la multa seleccionada</h4><div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2"><SummaryItem label="N° Infracción" value={multaSeleccionada.secuencia_1 || multaSeleccionada.id_factura} icon={<Hash className="h-4 w-4" />} /><SummaryItem label="Ente" value={multaSeleccionada.ente} icon={<Shield className="h-4 w-4" />} /><SummaryItem label="Fecha emisión" value={multaSeleccionada.fecha_emision} icon={<Calendar className="h-4 w-4" />} /><SummaryItem label="Total" value={`$${multaSeleccionada.total.toFixed(2)}`} icon={<FileText className="h-4 w-4" />} /></div><div className="mt-4"><SummaryItem label="Rubro" value={multaSeleccionada.rubro} icon={<ClipboardList className="h-4 w-4" />} /></div></div>)}
+                        ) : multaSeleccionada && (
+                          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                            <h4 className="text-base font-bold text-slate-900">Detalles de la multa seleccionada</h4>
+                            <div className="grid gap-x-4 sm:grid-cols-2"><SummaryItem label="N° Infracción" value={multaSeleccionada.secuencia_1 || multaSeleccionada.id_factura} icon={<Hash className="h-4 w-4" />} /><SummaryItem label="Ente" value={multaSeleccionada.ente} icon={<Shield className="h-4 w-4" />} /><SummaryItem label="Fecha emisión" value={multaSeleccionada.fecha_emision} icon={<Calendar className="h-4 w-4" />} /><SummaryItem label="Total" value={`$${multaSeleccionada.total.toFixed(2)}`} icon={<FileText className="h-4 w-4" />} /></div>
+                            <SummaryItem label="Rubro" value={multaSeleccionada.rubro} icon={<ClipboardList className="h-4 w-4" />} />
+                          </div>
+                        )}
+                        <div className="rounded-[24px] border border-cyan-200 bg-white p-4 sm:p-5">
+                          <h3 className="text-base font-bold text-slate-900">Confirma los datos de tu citación</h3>
+                          <p className="mt-1 text-sm text-slate-600">Revisa o escribe manualmente el número y la fecha. Ambos son obligatorios.</p>
+                          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                            <div className="min-w-0">
+                              <label htmlFor="nopay-numero-citacion" className="mb-2 block text-sm font-semibold text-slate-700">Número de citación</label>
+                              <input id="nopay-numero-citacion" value={formData.numeroCitacion} onChange={(e) => setFormData((prev: any) => ({ ...prev, numeroCitacion: e.target.value }))} aria-invalid={Boolean(errors.numeroCitacion)} placeholder="Número de la citación" className={cn("w-full rounded-2xl border bg-white px-4 py-3.5 text-sm text-slate-900 outline-none focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100", errors.numeroCitacion ? "border-red-300" : "border-slate-200")} />
+                              {errors.numeroCitacion && <p role="alert" className="mt-2 text-sm text-red-600">{errors.numeroCitacion}</p>}
+                            </div>
+                            <div className="min-w-0">
+                              <label htmlFor="nopay-fecha-citacion" className="mb-2 block text-sm font-semibold text-slate-700">Fecha de citación</label>
+                              <input id="nopay-fecha-citacion" type="date" value={formData.fechaCitacion} onChange={(e) => setFormData((prev: any) => ({ ...prev, fechaCitacion: e.target.value }))} aria-invalid={Boolean(errors.fechaCitacion)} className={cn("block w-full min-w-0 rounded-2xl border bg-white px-3 py-3.5 text-sm text-slate-900 outline-none focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100", errors.fechaCitacion ? "border-red-300" : "border-slate-200")} />
+                              {formData.fechaCitacion && !/^\d{4}-\d{2}-\d{2}$/.test(formData.fechaCitacion) && <p className="mt-2 text-xs text-amber-700">Fecha leída: {formData.fechaCitacion}. Selecciona la fecha correspondiente en el calendario.</p>}
+                              {errors.fechaCitacion && <p role="alert" className="mt-2 text-sm text-red-600">{errors.fechaCitacion}</p>}
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </SectionCard>
                   </motion.div>
                 )}
                 {step === 5 && (
                   <motion.div key="step-5" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -18 }} transition={{ duration: 0.28 }}>
-                    <SectionCard title="Revisión final antes del análisis" description="Revisa cuidadosamente toda la información antes de continuar con el diagnóstico jurídico generado por IA." icon={<ClipboardList className="h-7 w-7" />}>
-                      <div className="space-y-6"><div className="grid grid-cols-1 gap-6 xl:grid-cols-3"><div className="xl:col-span-1"><div className="rounded-[24px] border border-slate-200 bg-slate-50/70 p-5"><h3 className="text-lg font-bold text-slate-900">Datos del usuario</h3><div className="mt-4 space-y-3"><SummaryItem label="Nombre" value={nombreParam} icon={<User className="h-4 w-4" />} /><SummaryItem label="Cédula" value={cedula} icon={<Hash className="h-4 w-4" />} /><SummaryItem label="Dirección" value={formData.direccion} icon={<MapPin className="h-4 w-4" />} /><SummaryItem label="Ciudad" value={formData.ciudad} icon={<Building className="h-4 w-4" />} /><SummaryItem label="Provincia" value={formData.provincia} icon={<Globe className="h-4 w-4" />} /></div></div></div><div className="xl:col-span-2"><div className="rounded-[24px] border border-slate-200 bg-white p-5"><h3 className="text-lg font-bold text-slate-900">Resumen del caso</h3><div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2"><SummaryItem label="Tipo de multa" value={formData.tipoMulta} icon={<AlertTriangle className="h-4 w-4" />} /><SummaryItem label="Agencia" value={formData.agencia} icon={<Shield className="h-4 w-4" />} /><SummaryItem label="Fecha de citación" value={formData.fechaCitacion} icon={<Calendar className="h-4 w-4" />} /><SummaryItem label="Número de citación" value={formData.numeroCitacion} icon={<Hash className="h-4 w-4" />} /><SummaryItem label="Vehículo" value={vehiculoDescripcion} icon={<Car className="h-4 w-4" />} /><SummaryItem label="Archivos adjuntos" value={`${formData.archivos.length} archivo(s)`} icon={<Paperclip className="h-4 w-4" />} /></div><div className="mt-6 rounded-[20px] border border-slate-200 bg-slate-50/70 p-4"><p className="text-sm font-semibold text-slate-800">Archivos cargados</p>{formData.archivos.length > 0 ? (<div className="mt-3 grid gap-3 sm:grid-cols-2">{formData.archivos.map((file, index) => (<div key={index} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"><FileText className="h-4 w-4 text-cyan-600" /><span className="truncate text-sm font-medium text-slate-700">{file.name}</span></div>))}</div>) : (<p className="mt-2 text-sm text-slate-500">No se adjuntaron archivos adicionales.</p>)}</div></div></div></div><div className="rounded-[24px] border border-slate-200 bg-white p-5"><div className="space-y-5"><label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-4 transition hover:bg-slate-50"><input type="checkbox" checked={formData.aceptaTerminos} onChange={(e) => setFormData((prev: any) => ({ ...prev, aceptaTerminos: e.target.checked }))} className="mt-1 h-4 w-4 rounded accent-cyan-600" /><div><p className="text-sm font-semibold text-slate-900">Confirmo que la información proporcionada es verídica</p><p className="mt-1 text-sm text-slate-600">Declaro que los datos y documentos cargados corresponden al caso real.</p>{errors.aceptaTerminos && <p className="mt-2 flex items-center gap-2 text-sm text-red-600"><AlertCircle className="h-4 w-4" />{errors.aceptaTerminos}</p>}</div></label><label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-4 transition hover:bg-slate-50"><input type="checkbox" checked={formData.aceptaTerminosUso} onChange={(e) => setFormData((prev: any) => ({ ...prev, aceptaTerminosUso: e.target.checked }))} className="mt-1 h-4 w-4 rounded accent-cyan-600" /><div><p className="text-sm font-semibold text-slate-900">He leído y acepto los términos y condiciones de NoPay Legal</p><p className="mt-1 text-sm text-slate-600">Autorizo el tratamiento de datos y comprendo el alcance del servicio.</p>{errors.aceptaTerminosUso && <p className="mt-2 flex items-center gap-2 text-sm text-red-600"><AlertCircle className="h-4 w-4" />{errors.aceptaTerminosUso}</p>}</div></label></div></div></div>
+                    <SectionCard title="Revisa tu solicitud" description="Confirma que los datos y documentos corresponden a tu caso." icon={<ClipboardList className="h-7 w-7" />}>
+                      <div className="space-y-6"><div className="grid grid-cols-1 gap-4"><div className="min-w-0"><div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4"><h3 className="text-lg font-bold text-slate-900">Datos del usuario</h3><div className="mt-3 grid gap-x-4 sm:grid-cols-2"><SummaryItem label="Nombre" value={nombreParam} icon={<User className="h-4 w-4" />} /><SummaryItem label="Cédula" value={cedula} icon={<Hash className="h-4 w-4" />} /><SummaryItem label="Dirección" value={formData.direccion} icon={<MapPin className="h-4 w-4" />} /><SummaryItem label="Ciudad" value={formData.ciudad} icon={<Building className="h-4 w-4" />} /><SummaryItem label="Provincia" value={formData.provincia} icon={<Globe className="h-4 w-4" />} /></div></div></div><div className="min-w-0"><div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-lg font-bold text-slate-900">Resumen del caso</h3><div className="mt-3 grid grid-cols-1 gap-x-4 sm:grid-cols-2"><SummaryItem label="Tipo de multa" value={formData.tipoMulta} icon={<AlertTriangle className="h-4 w-4" />} /><SummaryItem label="Agencia" value={formData.agencia} icon={<Shield className="h-4 w-4" />} /><SummaryItem label="Fecha de citación" value={formData.fechaCitacion} icon={<Calendar className="h-4 w-4" />} /><SummaryItem label="Número de citación" value={formData.numeroCitacion} icon={<Hash className="h-4 w-4" />} /><SummaryItem label="Vehículo" value={vehiculoDescripcion} icon={<Car className="h-4 w-4" />} /><SummaryItem label="Archivos adjuntos" value={`${formData.archivos.length} archivo(s)`} icon={<Paperclip className="h-4 w-4" />} /></div><div className="mt-6 rounded-[20px] border border-slate-200 bg-slate-50/70 p-4"><p className="text-sm font-semibold text-slate-800">Archivos cargados</p>{formData.archivos.length > 0 ? (<div className="mt-3 grid gap-3 sm:grid-cols-2">{formData.archivos.map((file, index) => (<div key={index} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"><FileText className="h-4 w-4 text-cyan-600" /><span className="min-w-0 break-all text-sm font-medium text-slate-700">{file.name}</span></div>))}</div>) : (<p className="mt-2 text-sm text-slate-500">No se adjuntaron archivos adicionales.</p>)}</div></div></div></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="space-y-5"><label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-4 transition hover:bg-slate-50"><input type="checkbox" checked={formData.aceptaTerminos} onChange={(e) => setFormData((prev: any) => ({ ...prev, aceptaTerminos: e.target.checked }))} className="mt-1 h-5 w-5 shrink-0 rounded accent-cyan-600" /><div><p className="text-sm font-semibold text-slate-900">Confirmo que la información proporcionada es verídica</p><p className="mt-1 text-sm text-slate-600">Declaro que los datos y documentos cargados corresponden al caso real.</p>{errors.aceptaTerminos && <p className="mt-2 flex items-center gap-2 text-sm text-red-600"><AlertCircle className="h-4 w-4" />{errors.aceptaTerminos}</p>}</div></label><label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-4 transition hover:bg-slate-50"><input type="checkbox" checked={formData.aceptaTerminosUso} onChange={(e) => setFormData((prev: any) => ({ ...prev, aceptaTerminosUso: e.target.checked }))} className="mt-1 h-5 w-5 shrink-0 rounded accent-cyan-600" /><div><p className="text-sm font-semibold text-slate-900">He leído y acepto los términos y condiciones de NoPay Legal</p><p className="mt-1 text-sm text-slate-600">Autorizo el tratamiento de datos y comprendo el alcance del servicio.</p>{errors.aceptaTerminosUso && <p className="mt-2 flex items-center gap-2 text-sm text-red-600"><AlertCircle className="h-4 w-4" />{errors.aceptaTerminosUso}</p>}</div></label></div></div></div>
                     </SectionCard>
                   </motion.div>
                 )}
                 {step === 6 && (
                   <motion.div key="step-6" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -18 }} transition={{ duration: 0.28 }}>
                     {(cargandoIA || !respuestaIA) && !errorIA ? (
-                      <SectionCard title="Análisis jurídico automatizado" description="Nuestra IA está revisando la información que has proporcionado para elaborar un diagnóstico legal claro y útil." icon={<ShieldCheck className="h-7 w-7" />}>
-                        <div className="flex min-h-[420px] flex-col items-center justify-center rounded-[24px] border border-cyan-100 bg-gradient-to-br from-cyan-50 via-white to-blue-50 p-8 text-center">
+                      <SectionCard title="Estamos analizando tu caso" description="La inteligencia jurídica de NoPay está procesando la información de tu solicitud." icon={<ShieldCheck className="h-7 w-7" />}>
+                        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[24px] border border-cyan-100 bg-gradient-to-br from-cyan-50 via-white to-blue-50 p-5 text-center sm:p-8">
                           <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-[28px] bg-white shadow-lg"><Loader2 className="h-10 w-10 animate-spin text-cyan-600" /></div>
-                          <h3 className="text-2xl font-bold text-slate-900">Analizando tu caso</h3>
-                          <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600 sm:text-base">Estamos interpretando tus datos, evaluando la documentación adjunta y preparando un diagnóstico legal personalizado.</p>
+                          <h3 className="text-2xl font-bold text-slate-900">Preparando tu diagnóstico</h3>
+                          <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600 sm:text-base">El resultado aparecerá aquí cuando esté disponible. El tiempo de procesamiento puede variar.</p>
                           <div className="mt-6 w-full max-w-md overflow-hidden rounded-full bg-slate-200"><motion.div initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 5, repeat: Infinity, repeatType: "reverse" }} className="h-2 rounded-full bg-cyan-600" /></div>
                         </div>
                       </SectionCard>
                     ) : (
-                      <SectionCard title="Diagnóstico IA Jurídica" description="Aquí tienes el análisis generado en base a la información que registraste." icon={<ShieldCheck className="h-7 w-7" />}>
+                      <SectionCard title="Tu diagnóstico jurídico" description="Consulta el análisis generado a partir de los datos de tu solicitud." icon={<ShieldCheck className="h-7 w-7" />}>
                         {errorIA && <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{errorIA}</div>}
                         {htmlIA && !cargandoIA && (
-                          <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
+                          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                             <div className="mb-6 border-b border-slate-200 pb-5 text-center"><h3 className="text-2xl font-bold text-slate-900">Diagnóstico Jurídico de tu Multa de Tránsito</h3><p className="mt-2 text-sm font-medium text-cyan-700">IA Legal · NoPay</p><p className="mt-1 text-xs text-slate-500">{new Date().toLocaleDateString()}</p></div>
-                            <div id="documento-ia-juridica" className="max-w-none text-[15px] leading-[1.75] text-slate-700 sm:text-[15.5px] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_h1]:mb-4 [&_h1]:text-2xl [&_h1]:font-extrabold [&_h1]:tracking-[-0.03em] [&_h1]:text-slate-950 [&_h2]:mb-4 [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:tracking-[-0.02em] [&_h2]:text-slate-950 [&_p]:mb-4 [&_p]:rounded-2xl [&_p]:border [&_p]:border-slate-100 [&_p]:bg-white [&_p]:px-5 [&_p]:py-4 [&_p]:shadow-[0_10px_28px_rgba(15,23,42,0.04)] [&_strong]:font-extrabold [&_strong]:text-slate-950 [&_em]:font-medium [&_em]:text-slate-600 [&_ul]:my-4 [&_ul]:space-y-3 [&_li]:rounded-2xl [&_li]:border [&_li]:border-slate-100 [&_li]:bg-white [&_li]:px-5 [&_li]:py-4 [&_li]:leading-7 [&_li]:shadow-[0_10px_28px_rgba(15,23,42,0.04)] [&_a]:font-bold [&_a]:text-cyan-700 [&_a]:no-underline" dangerouslySetInnerHTML={{ __html: htmlIA }} />
+                            <div id="documento-ia-juridica" className="min-w-0 max-w-none overflow-x-auto break-words text-[15px] leading-7 text-slate-700 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_h1]:my-5 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-slate-900 [&_h2]:mb-3 [&_h2]:mt-6 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-slate-900 [&_h3]:mb-2 [&_h3]:mt-5 [&_h3]:font-semibold [&_h3]:text-slate-900 [&_p]:mb-4 [&_strong]:font-bold [&_strong]:text-slate-900 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mb-2 [&_a]:font-semibold [&_a]:text-cyan-700 [&_a]:underline [&_table]:my-4 [&_table]:w-full [&_td]:border [&_td]:border-slate-200 [&_td]:p-2 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:p-2 [&_pre]:overflow-x-auto [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: htmlIA }} />
+                            <p className="mt-5 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-600">Este análisis es orientativo y no garantiza el resultado de una impugnación.</p>
                           </div>
                         )}
                       </SectionCard>
@@ -1153,24 +1194,32 @@ const ImpugnacionWizard = () => {
                 )}
               </AnimatePresence>
             </div>
-            <aside className="space-y-6">
-              <div className="rounded-[28px] border border-slate-200/80 bg-white/90 p-5 shadow-[0_20px_80px_-30px_rgba(15,23,42,0.35)] backdrop-blur-xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700">Usuario</p>
-                <h3 className="mt-2 text-lg font-bold text-slate-900">{nombreParam || "Sin nombre"}</h3>
-                <p className="mt-1 text-sm text-slate-500">Cédula: {cedula || "No disponible"}</p>
-                <div className="mt-5 rounded-2xl bg-slate-50 p-4"><div className="mb-2 flex items-center justify-between"><span className="text-sm font-medium text-slate-600">Progreso</span><span className="text-sm font-bold text-slate-900">{progressPercent}%</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 transition-all" style={{ width: `${progressPercent}%` }} /></div></div>
-              </div>
-              <div className="rounded-[28px] border border-slate-200/80 bg-white/90 p-5 shadow-[0_20px_80px_-30px_rgba(15,23,42,0.35)] backdrop-blur-xl">
-                <h3 className="text-lg font-bold text-slate-900">Resumen rápido</h3>
-                <div className="mt-4 space-y-3"><SummaryItem label="Vehículo" value={vehiculoDescripcion} icon={<Car className="h-4 w-4" />} /><SummaryItem label="Agencia" value={formData.agencia || "Pendiente"} icon={<Shield className="h-4 w-4" />} /><SummaryItem label="Citación" value={formData.numeroCitacion || "Pendiente"} icon={<Hash className="h-4 w-4" />} /><SummaryItem label="Archivos" value={`${formData.archivos.length} adjunto(s)`} icon={<Paperclip className="h-4 w-4" />} /></div>
-              </div>
+            <aside className="min-w-0 self-start space-y-3 lg:sticky lg:top-24">
+              <section className="rounded-[24px] border border-slate-200/80 bg-white/90 p-4 shadow-sm backdrop-blur-xl sm:p-5" aria-label="Resumen de la solicitud">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-700"><User className="h-5 w-5" /></div>
+                  <div className="min-w-0"><p className="text-xs font-semibold text-cyan-700">Tu solicitud</p><h3 className="mt-1 break-words text-sm font-bold text-slate-900">{nombreParam || "Sin nombre"}</h3><p className="mt-1 break-words text-xs text-slate-600">Cédula: {cedula || "No disponible"}</p></div>
+                </div>
+                <div className="mt-4 rounded-2xl bg-slate-50 p-3">
+                  <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-cyan-700" /><p className="text-xs font-semibold text-slate-600">Valor referencial del servicio</p></div>
+                  <p className="mt-1 break-words text-2xl font-bold text-slate-900">{String(valorImpugnacionGl ?? "").trim() ? (String(valorImpugnacionGl).trim().startsWith("$") ? String(valorImpugnacionGl) : `$${valorImpugnacionGl}`) : "Por confirmar"}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">El valor final se confirma antes del pago.</p>
+                </div>
+                <dl className="mt-2 grid gap-x-4 sm:grid-cols-2 lg:grid-cols-1">
+                  <SummaryLine label="Vehículo" value={vehiculoDescripcion} />
+                  <SummaryLine label="Agencia" value={formData.agencia || "Pendiente"} />
+                  <SummaryLine label="Citación" value={formData.numeroCitacion || "Pendiente"} />
+                  <SummaryLine label="Archivos adicionales" value={`${formData.archivos.length} adjunto(s)`} />
+                </dl>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Posición en el recorrido" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 transition-all" style={{ width: `${progressPercent}%` }} /></div>
+              </section>
             </aside>
           </div>
           {step < 7 && (
-            <div className="sticky bottom-4 z-20">
-              <div className="mx-auto flex max-w-7xl items-center justify-between rounded-[28px] border border-slate-200/80 bg-white/90 p-4 shadow-[0_20px_80px_-30px_rgba(15,23,42,0.35)] backdrop-blur-xl">
-                <div>{step > 1 ? (<button onClick={prevStep} type="button" className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"><ChevronLeft className="h-4 w-4" />Anterior</button>) : (<div />)}</div>
-                <div><button onClick={nextStep} type="button" className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 transition hover:translate-y-[-1px] hover:shadow-xl">{step < 5 && "Siguiente"}{step === 5 && "Ver análisis IA"}{step === 6 && "Procesar y pagar"}<ChevronRight className="h-4 w-4" /></button></div>
+            <div className="sticky bottom-2 z-20 sm:bottom-4">
+              <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 rounded-[24px] border border-slate-200/80 bg-white/95 p-2 shadow-lg backdrop-blur-xl sm:p-3">
+                <div>{step > 1 ? (<button onClick={prevStep} type="button" className="inline-flex min-h-[44px] items-center gap-1 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:px-5"><ChevronLeft className="h-4 w-4" />Anterior</button>) : (<div />)}</div>
+                <div className="min-w-0 flex-1 sm:flex-none"><button onClick={nextStep} type="button" className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-700 px-3 py-3 text-center text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 transition hover:shadow-xl sm:px-6">{step < 5 && "Continuar"}{step === 5 && "Ver análisis de mi caso"}{step === 6 && "Continuar al pago"}<ChevronRight className="h-4 w-4 shrink-0" /></button></div>
               </div>
             </div>
           )}

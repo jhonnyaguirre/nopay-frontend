@@ -2,25 +2,23 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import {
-  BadgeCheck,
-  Car,
-  Landmark,
-  UserCheck,
-  Sparkles,
-  ChevronRight,
-  Clock3,
-  ShieldCheck,
-  Scale,
   ArrowRight,
-  Bot,
-  CheckCircle2,
-  FileCheck2,
+  ArrowUpRight,
+  BadgeCheck,
+  Building2,
+  Car,
+  Check,
+  ClipboardList,
+  Eye,
+  Landmark,
+  MousePointerClick,
+  Plus,
+  ShieldCheck,
+  UserCheck,
   UsersRound,
-  LockKeyhole,
-  WandSparkles,
 } from 'lucide-react';
 
 import { Header } from 'app/resources/Header';
@@ -31,535 +29,632 @@ import {
   valorImpugnacionGl,
   valorRegistroMarcaPhase1,
   valorPermisoSalida,
+  API_BASE_URL,
 } from 'config/apiConfig';
 
-interface Service {
+/* ------------------------------------------------------------------ */
+/*  Ajustes finos del hero                                             */
+/* ------------------------------------------------------------------ */
+const HERO_IMAGE_POSITION = 'object-[60%_center]';
+
+type Service = {
+  numeral: string;
   title: string;
+  label: string;
   description: string;
   href: string;
-  gradient: string;
-  soft: string;
-  price: string | number;
-  icon: React.ReactElement;
-  label: string;
-}
-
-interface StepItem {
-  icon: React.ReactElement;
-  title: string;
-  text: string;
-}
+  price?: string | number;
+  priceCaption?: string;
+  icon: React.ReactNode;
+};
 
 const services: Service[] = [
   {
+    numeral: '01',
     title: 'Impugnación de multas',
     label: 'Tránsito',
-    description:
-      'Impugna tu multa de tránsito con un proceso claro, rápido y guiado por NoPay.',
+    description: 'Impugna tu multa de tránsito con un proceso claro, rápido y guiado por NoPay.',
     href: '/Servicios/Impugnacion',
-    gradient: 'from-rose-600 via-fuchsia-600 to-amber-500',
-    soft: 'bg-rose-50 text-rose-600',
     price: valorImpugnacionGl,
-    icon: <Car className="h-5 w-5" />,
+    icon: <Car className="h-4 w-4" aria-hidden="true" />,
   },
   {
+    numeral: '02',
     title: 'Registro de marcas',
     label: 'Negocios',
-    description:
-      'Protege y registra tu marca con una experiencia legal simple, segura y profesional.',
+    description: 'Protege y registra tu marca con una experiencia legal simple, segura y profesional.',
     href: '/Servicios/Marcas',
-    gradient: 'from-lime-400 via-rose-500 to-violet-600',
-    soft: 'bg-fuchsia-50 text-fuchsia-600',
     price: valorRegistroMarcaPhase1,
-    icon: <Landmark className="h-5 w-5" />,
+    icon: <Landmark className="h-4 w-4" aria-hidden="true" />,
   },
   {
-    title: 'Permiso de salida',
+    numeral: '03',
+    title: 'Permisos de salida',
     label: 'Familia',
-    description:
-      'Gestiona permisos de salida del país para menores con claridad, orden y respaldo.',
+    description: 'Gestiona permisos de salida del país para menores con claridad, orden y respaldo.',
     href: '/Servicios/PermisoSalida',
-    gradient: 'from-violet-600 via-fuchsia-600 to-rose-500',
-    soft: 'bg-violet-50 text-violet-600',
     price: valorPermisoSalida,
-    icon: <UserCheck className="h-5 w-5" />,
+    icon: <UserCheck className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    numeral: '04',
+    title: 'Constitución de SAS',
+    label: 'Empresas',
+    description: 'Constituye tu SAS con un diagnóstico guiado que identifica la ruta aplicable.',
+    href: '/Servicios/ConstitucionSAS',
+    icon: <Building2 className="h-4 w-4" aria-hidden="true" />,
   },
 ];
 
-const steps: StepItem[] = [
+const steps = [
   {
-    icon: <FileCheck2 className="h-5 w-5" />,
-    title: 'Subes tu caso',
-    text: 'Completa la información clave y adjunta tus documentos desde una experiencia guiada.',
+    n: '1',
+    icon: <MousePointerClick className="h-5 w-5" aria-hidden="true" />,
+    title: 'Elige tu servicio',
+    text: 'Selecciona el trámite que necesitas y revisa su valor vigente antes de empezar.',
   },
   {
-    icon: <Bot className="h-5 w-5" />,
-    title: 'NoPay ordena y analiza',
-    text: 'La IA estructura datos, identifica escenarios y reduce la complejidad operativa.',
+    n: '2',
+    icon: <ClipboardList className="h-5 w-5" aria-hidden="true" />,
+    title: 'Responde paso a paso',
+    text: 'Un proceso guiado te pide la información necesaria y te explica lo que viene después.',
   },
   {
-    icon: <UsersRound className="h-5 w-5" />,
-    title: 'Expertos revisan',
-    text: 'Profesionales legales acompañan los puntos importantes del proceso.',
+    n: '3',
+    icon: <BadgeCheck className="h-5 w-5" aria-hidden="true" />,
+    title: 'Avanza con respaldo',
+    text: 'Cuando el servicio lo requiere, el proceso te indica dónde interviene un profesional.',
   },
 ];
 
-const trustItems = [
+const principles = [
   {
-    icon: <ShieldCheck className="h-5 w-5" />,
-    title: 'IA + humanos',
-    text: 'Automatización con respaldo profesional.',
+    icon: <Eye className="h-5 w-5" aria-hidden="true" />,
+    title: 'Precio a la vista',
+    text: 'Ves el valor de cada servicio antes de iniciar. Si depende de un diagnóstico, te lo decimos.',
   },
   {
-    icon: <LockKeyhole className="h-5 w-5" />,
-    title: 'Privacidad',
-    text: 'Datos tratados con enfoque seguro.',
+    icon: <ClipboardList className="h-5 w-5" aria-hidden="true" />,
+    title: 'Proceso ordenado',
+    text: 'Requisitos, información y pasos organizados en un solo entorno, sin papeleo disperso.',
   },
   {
-    icon: <Clock3 className="h-5 w-5" />,
-    title: 'Menos fricción',
-    text: 'Procesos más claros y rápidos.',
+    icon: <UsersRound className="h-5 w-5" aria-hidden="true" />,
+    title: 'Profesionales cuando corresponde',
+    text: 'Cada servicio define los puntos donde puede requerirse intervención profesional.',
   },
   {
-    icon: <Scale className="h-5 w-5" />,
-    title: 'Enfoque legal',
-    text: 'Soluciones pensadas para trámites reales.',
+    icon: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
+    title: 'Tecnología con propósito',
+    text: 'Automatización e IA para organizar información y reducir tareas repetitivas.',
   },
 ];
 
-const upcoming = ['Laborales', 'Migratorios', 'Familia', 'Tránsito'];
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 26, filter: 'blur(8px)' },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
+const faqs = [
+  {
+    q: '¿Cuánto cuesta cada servicio?',
+    a: 'Cada servicio muestra su valor vigente de referencia. En la constitución de SAS se muestra el precio base cuando está disponible y el valor final depende del diagnóstico. Los costos adicionales, cuando apliquen, se detallan dentro de cada proceso.',
   },
-};
+  {
+    q: '¿Necesito un abogado para usar NoPay?',
+    a: 'Depende del servicio. Cada proceso indica en qué momentos puede requerirse intervención profesional.',
+  },
+  {
+    q: '¿Y si no sé cuál servicio elegir?',
+    a: 'Empieza por el que más se parezca a tu caso: cada servicio explica su alcance antes de continuar. También puedes escribirle al asistente de NoPay.',
+  },
+  {
+    q: '¿El proceso es digital?',
+    a: 'Los servicios se gestionan desde un entorno digital. Si algún paso requiere algo adicional, el proceso lo indica de forma clara.',
+  },
+];
 
-type ServiceCardProps = {
-  service: Service;
-  index: number;
-};
+const heroStats = [
+  { k: '4', v: 'Servicios activos' },
+  { k: '100%', v: 'Proceso guiado y digital' },
+  { k: 'IA + Expertos', v: 'Respaldo profesional cuando corresponde' },
+];
 
-const ServiceCard: React.FC<ServiceCardProps> = ({ service, index }) => {
+const heroPanelItems = [
+  {
+    icon: <ClipboardList className="h-[18px] w-[18px]" aria-hidden="true" />,
+    title: 'IA aplicada al caso',
+    text: 'Organiza tu información y define el siguiente paso.',
+  },
+  {
+    icon: <UsersRound className="h-[18px] w-[18px]" aria-hidden="true" />,
+    title: 'Revisión por expertos',
+    text: 'Nuestro equipo legal interviene en los puntos clave.',
+  },
+  {
+    icon: <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />,
+    title: 'Proceso seguro',
+    text: 'Tus datos y documentos, en un entorno digital ordenado.',
+  },
+];
+
+const easing: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+/* Eyebrow reutilizable para encabezados de sección */
+function Eyebrow({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
+  const color = light ? 'text-[#F6B6CD]' : 'text-[#8D2F55]';
+  const line = light ? 'bg-[#F6B6CD]' : 'bg-[#8D2F55]';
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-80px' }}
-      transition={{ delay: index * 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="h-full"
-    >
-      <Link href={service.href} className="group block h-full">
-        <div className="relative h-full overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-[0_18px_60px_rgba(15,23,42,0.055)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_28px_90px_rgba(15,23,42,0.10)]">
-          <div
-            className={`absolute -right-24 -top-24 h-52 w-52 rounded-full bg-gradient-to-br ${service.gradient} opacity-[0.07] blur-3xl transition-opacity duration-300 group-hover:opacity-[0.14]`}
-          />
-
-          <div className="relative z-10 flex h-full flex-col">
-            <div className="mb-7 flex items-start justify-between gap-4">
-              <div
-                className={`flex h-12 w-12 items-center justify-center rounded-2xl ${service.soft}`}
-              >
-                {service.icon}
-              </div>
-
-              <span
-                className={`rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.22em] ${service.soft}`}
-              >
-                {service.label}
-              </span>
-            </div>
-
-            <h3 className="mb-3 text-2xl font-black leading-[0.95] tracking-[-0.045em] text-slate-950">
-              {service.title}
-            </h3>
-
-            <p className="mb-8 text-sm leading-relaxed text-slate-500 md:text-[15px]">
-              {service.description}
-            </p>
-
-            <div className="mt-auto flex items-end justify-between border-t border-slate-100 pt-5">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-300">
-                  Desde
-                </p>
-                <p className="text-3xl font-black tracking-[-0.04em] text-slate-950">
-                  ${service.price}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-1 text-sm font-black text-slate-500 transition-colors group-hover:text-rose-600">
-                Iniciar
-                <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </Link>
-    </motion.div>
+    <p className={`flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.14em] ${color}`}>
+      <span className={`h-px w-8 ${line}`} aria-hidden="true" />
+      {children}
+    </p>
   );
-};
+}
+
+function ServiceRow({ service, index }: { service: Service; index: number }) {
+  const reduceMotion = useReducedMotion();
+  const hasPrice = service.price != null && service.price !== '';
+
+  return (
+    <motion.li
+      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.55, delay: index * 0.05, ease: easing }}
+    >
+      <Link
+        href={service.href}
+        aria-label={`Conocer el servicio de ${service.title}`}
+        className="group relative grid items-center gap-x-8 gap-y-5 px-5 py-8 transition-colors duration-500 hover:bg-[#171522] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#E44B7D] sm:px-8 sm:py-9 lg:grid-cols-[56px_minmax(0,1.05fr)_minmax(0,1fr)_190px_56px]"
+      >
+        <span className="text-sm font-semibold tabular-nums text-[#C53A71] transition-colors duration-500 group-hover:text-[#F6B6CD]">
+          {service.numeral}
+        </span>
+
+        <div>
+          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#E3DCE0] px-3 py-1.5 text-xs font-semibold text-[#5B5360] transition-colors duration-500 group-hover:border-white/20 group-hover:text-white/80">
+            {service.icon}
+            {service.label}
+          </span>
+          <h3 className="text-[1.65rem] font-semibold leading-[1.1] tracking-[-0.035em] text-[#191824] transition-colors duration-500 group-hover:text-white sm:text-[1.9rem]">
+            {service.title}
+          </h3>
+        </div>
+
+        <p className="max-w-[440px] text-[15px] leading-[1.75] text-[#5B5360] transition-colors duration-500 group-hover:text-white/75">
+          {service.description}
+        </p>
+
+        <div className="flex items-end justify-between gap-6 lg:block">
+          <div>
+            <p className="text-xs font-medium text-[#7A7180] transition-colors duration-500 group-hover:text-white/60">
+              {hasPrice ? 'Desde' : 'Precio'}
+            </p>
+            {hasPrice ? (
+              <p className="mt-1 text-[1.6rem] font-semibold tabular-nums tracking-[-0.03em] text-[#191824] transition-colors duration-500 group-hover:text-white">
+                <span className="mr-1.5 text-sm font-semibold tracking-normal text-[#7A7180] transition-colors duration-500 group-hover:text-white/60">
+                  USD
+                </span>
+                {service.price}
+              </p>
+            ) : (
+              <p className="mt-1 text-lg font-semibold tracking-[-0.02em] text-[#191824] transition-colors duration-500 group-hover:text-white">
+                Según diagnóstico
+              </p>
+            )}
+            {service.priceCaption && (
+              <p className="mt-1 text-xs leading-snug text-[#7A7180] transition-colors duration-500 group-hover:text-white/60">
+                {service.priceCaption}
+              </p>
+            )}
+          </div>
+
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#D9D2D7] text-[#191824] transition-all duration-500 group-hover:border-transparent group-hover:bg-[#F6B6CD] group-hover:text-[#1B1726] lg:hidden">
+            <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+          </span>
+        </div>
+
+        <span className="hidden h-14 w-14 items-center justify-center rounded-full border border-[#D9D2D7] text-[#191824] transition-all duration-500 group-hover:border-transparent group-hover:bg-[#F6B6CD] group-hover:text-[#1B1726] motion-safe:group-hover:rotate-[8deg] lg:flex">
+          <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+        </span>
+      </Link>
+    </motion.li>
+  );
+}
 
 export default function ServiciosPage() {
-  const [mounted, setMounted] = useState(false);
+  const heroRef = useRef<HTMLElement | null>(null);
+  const reduceMotion = useReducedMotion();
+  const [sasMinPrice, setSasMinPrice] = useState<string | null>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+
+  const imageY = useTransform(scrollYProgress, [0, 1], [0, 38]);
+  const imageScale = useTransform(scrollYProgress, [0, 1], [1.02, 1.08]);
 
   useEffect(() => {
-    setMounted(true);
+    let active = true;
+
+    const cargarPrecioMinimoSas = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/servicios/sas/precio-minimo`, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+        const valor = Number(data?.valor);
+
+        if (active && Number.isFinite(valor) && valor > 0) {
+          setSasMinPrice(valor.toFixed(2));
+        }
+      } catch (error) {
+        console.error('No se pudo cargar el precio mínimo de SAS:', error);
+      }
+    };
+
+    void cargarPrecioMinimoSas();
+
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const displayServices: Service[] = services.map((service) =>
+    service.href === '/Servicios/ConstitucionSAS'
+      ? {
+          ...service,
+          price: sasMinPrice ?? undefined,
+          priceCaption: sasMinPrice
+            ? 'Precio base. El valor final depende del diagnóstico.'
+            : 'El valor final depende del diagnóstico.',
+        }
+      : service
+  );
 
   return (
     <>
-      <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap');
-
-        * {
-          text-rendering: optimizeLegibility;
-          -webkit-font-smoothing: antialiased;
-          -moz-osx-font-smoothing: grayscale;
-        }
-
-        h1,
-        h2,
-        h3,
-        .font-black,
-        .font-bold {
-          text-rendering: geometricPrecision;
-        }
-      `}</style>
-
-      <main className="relative min-h-screen w-full overflow-hidden bg-white font-['Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif] antialiased selection:bg-rose-500 selection:text-white">
+      <main className="min-h-screen overflow-x-clip bg-[#FAF7F5] font-['Inter',system-ui,sans-serif] text-[#191824] antialiased selection:bg-[#F6B6CD] selection:text-[#191824]">
         <Header />
 
-        <section className="relative min-h-[82svh] w-full overflow-hidden bg-[#020617]">
-          <div className="absolute inset-0">
+        {/* ============================ HERO ============================ */}
+        <section
+          ref={heroRef}
+          aria-labelledby="servicios-hero-title"
+          className="relative isolate overflow-hidden bg-[#120e19]"
+        >
+          <motion.div
+            aria-hidden="true"
+            style={reduceMotion ? undefined : { y: imageY, scale: imageScale }}
+            className="absolute inset-0 -z-30"
+          >
             <Image
               src="/images/servicios.png"
-              alt="NoPay LegalTech con inteligencia artificial y expertos legales"
+              alt=""
               fill
               priority
               sizes="100vw"
-              className="object-cover object-[68%_center] md:object-center"
+              className={`object-cover ${HERO_IMAGE_POSITION}`}
             />
+          </motion.div>
 
-            <div className="absolute inset-0 bg-gradient-to-r from-[#020617]/95 via-[#020617]/72 to-[#020617]/22" />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#020617]/30 via-transparent to-white" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_28%,rgba(216,36,101,0.22),transparent_32%),radial-gradient(circle_at_42%_76%,rgba(245,158,11,0.14),transparent_34%),radial-gradient(circle_at_6%_66%,rgba(127,29,29,0.22),transparent_34%)]" />
-          </div>
+          {/* Overlay limpio: oscuro a la izquierda para legibilidad, imagen visible a la derecha */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(90deg,rgba(14,10,20,0.95)_0%,rgba(16,12,24,0.86)_30%,rgba(17,13,25,0.58)_58%,rgba(17,13,25,0.4)_100%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_6%_20%,rgba(228,75,125,0.24),transparent_30%),linear-gradient(to_top,rgba(15,11,22,0.9)_0%,transparent_36%)]"
+          />
 
-          <div className="relative z-10 mx-auto flex min-h-[82svh] max-w-7xl items-center px-5 pb-28 pt-32 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 28, filter: 'blur(10px)' }}
-              animate={mounted ? { opacity: 1, y: 0, filter: 'blur(0px)' } : {}}
-              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-[720px]"
-            >
+          <div className="relative z-10 mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-10 xl:px-14">
+            <div className="grid min-h-[min(860px,calc(100vh-86px))] items-center gap-14 py-20 sm:py-24 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16 lg:py-24">
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={mounted ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.1 }}
-                className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.22)] backdrop-blur-2xl"
+                initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.75, ease: easing }}
+                className="max-w-[700px]"
               >
-                <Sparkles className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/80 md:text-xs">
+                <span className="inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/85 backdrop-blur-md sm:text-xs">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#FFB01E]" aria-hidden="true" />
                   LegalTech impulsada por IA
                 </span>
-              </motion.div>
 
-              <motion.h1
-                initial={{ opacity: 0, y: 12 }}
-                animate={mounted ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.18 }}
-                className="text-[3.25rem] font-black leading-[0.9] tracking-[-0.06em] text-white sm:text-6xl md:text-7xl lg:text-[5.7rem]"
-              >
-                Tus trámites legales,
-                <span className="block bg-gradient-to-r from-[#FACC15] via-[#F59E0B] to-[#EAB308] bg-clip-text text-transparent drop-shadow-[0_8px_24px_rgba(234,179,8,0.2)]">
-                  en manos de NoPay.
-                </span>
-              </motion.h1>
-
-              <motion.p
-                initial={{ opacity: 0, y: 12 }}
-                animate={mounted ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.28 }}
-                className="mt-8 max-w-xl text-base font-light leading-relaxed text-slate-300 sm:text-lg md:text-xl"
-              >
-                Delegas el proceso. Nuestra inteligencia artificial organiza el caso y
-                expertos legales humanos acompañan la revisión para que avances con más
-                claridad, seguridad y tranquilidad.
-              </motion.p>
-
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={mounted ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.38 }}
-                className="mt-10 flex flex-col gap-3 sm:flex-row"
-              >
-                <Link
-                  href="#servicios"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-7 py-4 text-sm font-black text-slate-950 shadow-[0_24px_70px_rgba(255,255,255,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.01]"
+                <h1
+                  id="servicios-hero-title"
+                  className="mt-7 text-[clamp(2.6rem,5.2vw,5rem)] font-semibold leading-[1] tracking-[-0.05em] text-white"
                 >
-                  Delegar mi trámite
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                  Tus trámites legales,
+                  <span className="mt-1 block bg-gradient-to-r from-[#FFD74B] via-[#FFBE1F] to-[#FF9B18] bg-clip-text text-transparent">
+                    en manos de NoPay.
+                  </span>
+                </h1>
 
-                <Link
-                  href="#como-funciona"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-7 py-4 text-sm font-black text-white shadow-[0_18px_50px_rgba(0,0,0,0.22)] backdrop-blur-2xl transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/10"
-                >
-                  Ver cómo funciona
-                  <ChevronRight className="h-4 w-4" />
-                </Link>
+                <p className="mt-6 max-w-[560px] text-base leading-[1.75] text-white/75 sm:text-lg">
+                  Delegas el proceso. Nuestra inteligencia artificial organiza el caso y expertos legales humanos
+                  acompañan la revisión para que avances con más claridad, seguridad y tranquilidad.
+                </p>
+
+                <div className="mt-9 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:items-center">
+                  <Link
+                    href="#servicios"
+                    className="group inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#FFB315] via-[#FF9D18] to-[#FF4E7B] px-8 text-[15px] font-semibold text-white shadow-[0_16px_40px_rgba(255,84,124,0.24)] transition-[transform,box-shadow,filter] duration-300 hover:brightness-105 hover:shadow-[0_20px_50px_rgba(255,84,124,0.32)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFD37F] motion-safe:hover:-translate-y-0.5"
+                  >
+                    Iniciar trámite
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                  </Link>
+
+                  <Link
+                    href="#como-funciona"
+                    className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-white/20 px-7 text-[15px] font-semibold text-white/95 transition-all duration-300 hover:border-white/35 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFD37F]"
+                  >
+                    Ver cómo funciona
+                  </Link>
+                </div>
+
+                {/* Métricas: fila minimalista con divisores, sin cajas */}
+                <dl className="mt-14 grid max-w-[680px] grid-cols-1 gap-6 border-t border-white/10 pt-7 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-white/10">
+                  {heroStats.map((item, i) => (
+                    <div key={item.v} className={i === 0 ? 'sm:pr-6' : 'sm:px-6'}>
+                      <dt className="text-xl font-semibold tracking-[-0.03em] text-white sm:text-[1.4rem]">{item.k}</dt>
+                      <dd className="mt-1 text-[13px] leading-snug text-white/55">{item.v}</dd>
+                    </div>
+                  ))}
+                </dl>
               </motion.div>
 
-              <motion.div
-                initial={{ opacity: 0, y: 18 }}
-                animate={mounted ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: 0.5 }}
-                className="mt-10 flex flex-wrap gap-2"
+              {/* Panel único, en lugar de tres tarjetas flotantes */}
+              <motion.aside
+                initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.15, ease: easing }}
+                aria-label="Cómo trabaja NoPay"
+                className="hidden lg:block"
               >
-                {['IA aplicada al caso', 'Revisión humana', 'Proceso seguro', 'Menos estrés legal'].map(
-                  (item) => (
-                    <span
-                      key={item}
-                      className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-white/70 backdrop-blur-xl"
-                    >
-                      {item}
-                    </span>
-                  )
-                )}
-              </motion.div>
-            </motion.div>
+                <div className="rounded-[28px] border border-white/12 bg-[#171522]/55 p-7 shadow-[0_30px_80px_rgba(8,6,20,0.35)] backdrop-blur-xl">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F6B6CD]">
+                    Así trabajamos tu caso
+                  </p>
+
+                  <ul className="mt-6 divide-y divide-white/10">
+                    {heroPanelItems.map((item) => (
+                      <li key={item.title} className="flex items-start gap-4 py-5 first:pt-0 last:pb-0">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07] text-[#FFD465]">
+                          {item.icon}
+                        </span>
+                        <div>
+                          <p className="text-[15px] font-semibold text-white">{item.title}</p>
+                          <p className="mt-1 text-[13px] leading-relaxed text-white/60">{item.text}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-[13px] text-white/75">
+                    <Check className="h-4 w-4 shrink-0 text-[#FFB01E]" aria-hidden="true" />
+                    Información organizada y seguimiento del proceso
+                  </div>
+                </div>
+              </motion.aside>
+            </div>
           </div>
         </section>
 
-        <section className="relative z-10 mx-auto max-w-7xl px-4 pb-20 pt-20 sm:px-6 lg:px-8">
-          <motion.section
-            id="como-funciona"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-100px' }}
-            variants={fadeUp}
-            className="mx-auto max-w-6xl"
-          >
-            <div className="mb-10 text-center">
-              <p className="mb-3 text-[11px] font-black uppercase tracking-[0.28em] text-rose-600">
-                IA + expertos legales
-              </p>
-              <h2 className="text-4xl font-black leading-[0.95] tracking-[-0.06em] text-slate-950 sm:text-5xl">
-                No solo te guiamos.
-                <span className="block bg-gradient-to-r from-lime-400 via-rose-500 to-violet-600 bg-clip-text text-transparent">
-                  Nos encargamos contigo.
-                </span>
-              </h2>
-              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-500">
-                La plataforma reduce el trabajo pesado, ordena el caso y conecta
-                el proceso con intervención humana cuando corresponde.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {steps.map((step, index) => (
-                <motion.div
-                  key={step.title}
-                  initial={{ opacity: 0, y: 22 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-80px' }}
-                  transition={{ delay: index * 0.08, duration: 0.5 }}
-                  className="relative overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-[0_18px_60px_rgba(15,23,42,0.055)]"
-                >
-                  <div className="mb-6 flex items-center justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-white">
-                      {step.icon}
-                    </div>
-                    <span className="text-xs font-black text-slate-300">
-                      0{index + 1}
-                    </span>
-                  </div>
-
-                  <h3 className="mb-2 text-xl font-black tracking-[-0.035em] text-slate-950">
-                    {step.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-slate-500">
-                    {step.text}
-                  </p>
-                </motion.div>
-              ))}
-            </div>
-          </motion.section>
-
-          <motion.section
-            id="servicios"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-100px' }}
-            variants={fadeUp}
-            className="mx-auto mt-24 max-w-6xl"
-          >
-            <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        {/* ========================== SERVICIOS ========================== */}
+        <section
+          id="servicios"
+          aria-labelledby="servicios-title"
+          className="scroll-mt-24 bg-white px-5 py-20 sm:px-8 sm:py-28 lg:px-10 xl:px-14"
+        >
+          <div className="mx-auto max-w-[1360px]">
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.35 }}
+              transition={{ duration: 0.6, ease: easing }}
+              className="mb-12 grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-end"
+            >
               <div>
-                <p className="mb-3 text-[11px] font-black uppercase tracking-[0.28em] text-rose-600">
-                  Servicios disponibles
-                </p>
-                <h2 className="text-4xl font-black leading-[0.95] tracking-[-0.06em] text-slate-950 sm:text-5xl">
-                  Delega el trámite que
-                  <span className="block bg-gradient-to-r from-rose-600 via-fuchsia-600 to-amber-500 bg-clip-text text-transparent">
-                    necesitas resolver.
-                  </span>
+                <Eyebrow>Servicios disponibles</Eyebrow>
+                <h2
+                  id="servicios-title"
+                  className="mt-5 max-w-[760px] text-[clamp(2.1rem,3.8vw,3.6rem)] font-semibold leading-[1.05] tracking-[-0.04em]"
+                >
+                  Elige el trámite que necesitas resolver.
                 </h2>
               </div>
 
-              <p className="max-w-xl text-sm leading-relaxed text-slate-500 sm:text-base">
-                Empezamos con servicios de alta demanda donde la tecnología puede
-                ahorrar tiempo, ordenar evidencia y reducir confusión.
+              <p className="max-w-[460px] text-base leading-[1.75] text-[#4F4755] lg:justify-self-end">
+                Cada servicio tiene su propio proceso. Cuando existen rutas variables, como en una SAS, el diagnóstico
+                determina el alcance y el valor final.
               </p>
+            </motion.div>
+
+            <ul className="divide-y divide-[#E8E2E6] border-y border-[#E8E2E6]">
+              {displayServices.map((service, index) => (
+                <ServiceRow key={service.href} service={service} index={index} />
+              ))}
+            </ul>
+
+            <p className="mt-6 max-w-[760px] text-[13px] leading-relaxed text-[#6B6270]">
+              Los valores corresponden a la información vigente de cada servicio; los costos adicionales, cuando
+              apliquen, se detallan dentro de su proceso.
+            </p>
+          </div>
+        </section>
+
+        {/* ========================= COMO FUNCIONA ========================= */}
+        <section
+          id="como-funciona"
+          aria-labelledby="como-title"
+          className="scroll-mt-20 px-5 py-20 sm:px-8 sm:py-28 lg:px-10 xl:px-14"
+        >
+          <div className="mx-auto max-w-[1360px]">
+            <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+              <div className="lg:sticky lg:top-32 lg:self-start">
+                <Eyebrow>Cómo funciona</Eyebrow>
+                <h2
+                  id="como-title"
+                  className="mt-6 max-w-[480px] text-[clamp(2.1rem,3.5vw,3.3rem)] font-semibold leading-[1.06] tracking-[-0.04em]"
+                >
+                  Tres pasos, sin dar vueltas.
+                </h2>
+                <p className="mt-6 max-w-[420px] text-base leading-[1.75] text-[#4F4755]">
+                  Pensamos cada servicio para que siempre sepas dónde estás, qué información necesitas y qué sigue.
+                </p>
+              </div>
+
+              <ol className="relative">
+                <div
+                  aria-hidden="true"
+                  className="absolute bottom-6 left-[27px] top-6 w-px bg-gradient-to-b from-[#E44B7D]/60 via-[#E44B7D]/25 to-transparent"
+                />
+                {steps.map((step, index) => (
+                  <motion.li
+                    key={step.n}
+                    initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.4 }}
+                    transition={{ duration: 0.6, delay: index * 0.06, ease: easing }}
+                    className="relative grid grid-cols-[56px_minmax(0,1fr)] gap-6 pb-12 last:pb-0 sm:gap-8"
+                  >
+                    <span className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-[#E44B7D]/30 bg-[#FAF7F5] text-[#A6275B]">
+                      {step.icon}
+                    </span>
+                    <div className="pt-1">
+                      <p className="text-sm font-semibold text-[#B93B6E]">Paso {step.n}</p>
+                      <h3 className="mt-2 text-2xl font-semibold tracking-[-0.03em] sm:text-[1.7rem]">{step.title}</h3>
+                      <p className="mt-3 max-w-[520px] text-base leading-[1.75] text-[#4F4755]">{step.text}</p>
+                    </div>
+                  </motion.li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        {/* =========================== PRINCIPIOS =========================== */}
+        <section
+          id="diferencia"
+          aria-labelledby="diferencia-title"
+          className="relative isolate scroll-mt-20 overflow-hidden bg-[#171522] px-5 py-20 text-white sm:px-8 sm:py-28 lg:px-10 xl:px-14"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_0%_0%,rgba(226,76,130,0.18),transparent_45%),radial-gradient(ellipse_at_100%_100%,rgba(244,172,72,0.1),transparent_42%)]"
+          />
+          <div className="mx-auto max-w-[1360px]">
+            <div className="grid gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+              <div>
+                <Eyebrow light>Por qué NoPay</Eyebrow>
+                <h2
+                  id="diferencia-title"
+                  className="mt-6 max-w-[560px] text-[clamp(2.1rem,3.6vw,3.5rem)] font-semibold leading-[1.06] tracking-[-0.04em]"
+                >
+                  Tecnología que simplifica. <span className="text-[#F6B6CD]">Procesos que se entienden.</span>
+                </h2>
+                <p className="mt-7 max-w-[460px] text-base leading-[1.75] text-white/70">
+                  NoPay utiliza automatización y herramientas de inteligencia artificial para organizar trámites y
+                  ofrecer una experiencia digital más comprensible.
+                </p>
+              </div>
+
+              <div className="grid gap-px overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/10 sm:grid-cols-2">
+                {principles.map((item, index) => (
+                  <motion.div
+                    key={item.title}
+                    initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.3 }}
+                    transition={{ duration: 0.55, delay: index * 0.06, ease: easing }}
+                    className="bg-[#1D1A2A] p-7 transition-colors duration-500 hover:bg-[#232034] sm:p-9"
+                  >
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.07] text-[#F6B6CD]">
+                      {item.icon}
+                    </span>
+                    <h3 className="mt-8 text-xl font-semibold tracking-[-0.02em]">{item.title}</h3>
+                    <p className="mt-3 text-[15px] leading-[1.7] text-white/65">{item.text}</p>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================== FAQ ============================== */}
+        <section
+          aria-labelledby="faq-title"
+          className="bg-white px-5 py-20 sm:px-8 sm:py-28 lg:px-10 xl:px-14"
+        >
+          <div className="mx-auto grid max-w-[1360px] gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+            <div>
+              <Eyebrow>Preguntas frecuentes</Eyebrow>
+              <h2
+                id="faq-title"
+                className="mt-6 max-w-[440px] text-[clamp(2rem,3.4vw,3.1rem)] font-semibold leading-[1.06] tracking-[-0.04em]"
+              >
+                Antes de empezar, lo básico.
+              </h2>
             </div>
 
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-              {services.map((service, index) => (
-                <ServiceCard key={service.title} service={service} index={index} />
+            <div className="divide-y divide-[#E8E2E6] border-y border-[#E8E2E6]">
+              {faqs.map((item) => (
+                <details key={item.q} className="group py-1 [&[open]_.faq-plus]:rotate-45">
+                  <summary className="flex min-h-[72px] cursor-pointer list-none items-center justify-between gap-6 py-4 text-left text-lg font-semibold tracking-[-0.02em] transition-colors hover:text-[#A6275B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E44B7D] [&::-webkit-details-marker]:hidden">
+                    {item.q}
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#D9D2D7]">
+                      <Plus className="faq-plus h-4 w-4 transition-transform duration-300" aria-hidden="true" />
+                    </span>
+                  </summary>
+                  <p className="max-w-[640px] pb-6 text-base leading-[1.75] text-[#4F4755]">{item.a}</p>
+                </details>
               ))}
             </div>
-          </motion.section>
+          </div>
+        </section>
 
-          <motion.section
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-100px' }}
-            variants={fadeUp}
-            className="mx-auto mt-24 max-w-6xl"
-          >
-            <div className="relative overflow-hidden rounded-[2.4rem] bg-[#020617] px-7 py-10 shadow-[0_30px_90px_rgba(15,23,42,0.18)] sm:px-10 lg:px-12">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(216,36,101,0.34),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(245,158,11,0.24),transparent_34%)]" />
-              <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(2,6,23,0.45),rgba(2,6,23,0.96))]" />
-
-              <div className="relative z-10 grid gap-8 lg:grid-cols-[1fr_0.85fr] lg:items-center">
-                <div>
-                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-1.5">
-                    <WandSparkles className="h-4 w-4 text-amber-300" />
-                    <span className="text-[10px] font-black uppercase tracking-[0.22em] text-white/70">
-                      Nueva experiencia legal
-                    </span>
-                  </div>
-
-                  <h2 className="max-w-3xl text-3xl font-black leading-[0.98] tracking-[-0.05em] text-white sm:text-4xl lg:text-5xl">
-                    La inteligencia artificial llegó a los servicios legales.
-                  </h2>
-
-                  <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/68">
-                    NoPay no reemplaza abogados: potencia el trabajo legal con
-                    automatización, análisis y una experiencia digital mucho más clara
-                    para el usuario.
-                  </p>
-                </div>
-
-                <div className="rounded-[2rem] border border-white/10 bg-white/10 p-5 backdrop-blur-xl">
-                  <div className="rounded-[1.5rem] bg-white p-5">
-                    <p className="mb-4 text-xs font-black uppercase tracking-[0.22em] text-slate-400">
-                      Modelo NoPay
-                    </p>
-
-                    <div className="space-y-3">
-                      {[
-                        'IA para reducir complejidad',
-                        'Expertos legales para dar respaldo',
-                        'Plataforma para delegar el proceso',
-                      ].map((item) => (
-                        <div
-                          key={item}
-                          className="flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600"
-                        >
-                          <CheckCircle2 className="h-4 w-4 text-rose-600" />
-                          {item}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+        {/* ============================== CTA ============================== */}
+        <section className="px-5 py-16 sm:px-8 sm:py-24 lg:px-10 xl:px-14">
+          <div className="relative mx-auto max-w-[1360px] overflow-hidden rounded-[2rem] bg-[linear-gradient(125deg,#171522_0%,#302039_60%,#7E3453_100%)] px-7 py-14 text-white sm:px-14 sm:py-20 lg:rounded-[2.5rem]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-[#E44B7D]/25 blur-[90px]"
+            />
+            <div className="relative grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+              <div>
+                <h2 className="max-w-[640px] text-[clamp(2rem,3.6vw,3.4rem)] font-semibold leading-[1.06] tracking-[-0.04em]">
+                  Empieza hoy con claridad.
+                </h2>
+                <p className="mt-5 max-w-[480px] text-base leading-[1.75] text-white/70">
+                  Entra directo al proceso que necesitas.
+                </p>
+                <p className="mt-8 text-sm text-white/55">Próximamente: servicios laborales y migratorios.</p>
               </div>
-            </div>
-          </motion.section>
 
-          <motion.section
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-100px' }}
-            variants={fadeUp}
-            className="mx-auto mt-24 max-w-6xl"
-          >
-            <div className="rounded-[2rem] border border-slate-200/80 bg-white p-7 shadow-[0_18px_60px_rgba(15,23,42,0.055)] sm:p-8">
-              <div className="grid gap-7 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-                <div>
-                  <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-100 bg-amber-50 px-4 py-1.5">
-                    <Sparkles className="h-4 w-4 text-amber-500" />
-                    <span className="text-[10px] font-black uppercase tracking-[0.22em] text-amber-600">
-                      Próximamente
-                    </span>
-                  </div>
-
-                  <h2 className="text-3xl font-black tracking-[-0.045em] text-slate-950">
-                    Nuevas soluciones legales en camino.
-                  </h2>
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-500 sm:text-base">
-                    NoPay crecerá por etapas, priorizando servicios donde podamos
-                    combinar tecnología, eficiencia y respaldo humano.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  {upcoming.map((item) => (
-                    <div
-                      key={item}
-                      className="rounded-2xl border border-slate-100 bg-slate-50/60 px-5 py-4 text-sm font-black text-slate-600"
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {services.map((service) => (
+                  <li key={service.href}>
+                    <Link
+                      href={service.href}
+                      className="group flex min-h-14 items-center justify-between gap-3 rounded-full border border-white/20 px-6 text-[15px] font-semibold transition-colors duration-300 hover:border-transparent hover:bg-white hover:text-[#1B1726] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6B6CD]"
                     >
-                      {item}
-                    </div>
-                  ))}
-                </div>
-              </div>
+                      {service.title}
+                      <ArrowUpRight
+                        className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </motion.section>
-
-          <motion.section
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-100px' }}
-            variants={fadeUp}
-            className="mx-auto mt-24 max-w-4xl text-center"
-          >
-            <div className="relative overflow-hidden rounded-[2.2rem] border border-slate-200/80 bg-white px-7 py-10 shadow-[0_18px_60px_rgba(15,23,42,0.055)]">
-              <div className="absolute -top-24 left-1/2 h-52 w-52 -translate-x-1/2 rounded-full bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-400 opacity-[0.10] blur-3xl" />
-
-              <BadgeCheck className="relative z-10 mx-auto mb-5 h-8 w-8 text-rose-600" />
-
-              <h2 className="relative z-10 text-3xl font-black leading-[0.98] tracking-[-0.05em] text-slate-950 sm:text-4xl">
-                Deja que NoPay se encargue del proceso.
-              </h2>
-
-              <p className="relative z-10 mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-500">
-                Impulsado por IA. Respaldado por expertos legales. Diseñado para
-                personas que quieren resolver, no perderse en trámites.
-              </p>
-
-              <div className="relative z-10 mt-7">
-                <Link
-                  href="#servicios"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#7F1D1D] via-[#EC4899] to-[#F59E0B] px-8 py-4 text-sm font-black text-white shadow-[0_18px_45px_rgba(236,72,153,0.28)] transition-all hover:-translate-y-0.5 hover:shadow-[0_24px_65px_rgba(236,72,153,0.36)]"
-                >
-                  Elegir un servicio
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-          </motion.section>
+          </div>
         </section>
 
         <NoPayChatLauncher />
       </main>
-
       <Footer />
     </>
   );

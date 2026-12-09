@@ -433,7 +433,7 @@ function EditarPermisoPageContent() {
   useEffect(() => {
     const cargarPaises = async () => {
       try {
-        const res = await fetch('https://restcountries.com/v3.1/all?fields=name,cca2,flag,translations');
+        const res = await fetch(`${API_BASE_URL}/catalogos/paises`);
         const data = await res.json();
         const lista = data
           .map((p: any) => ({
@@ -463,7 +463,7 @@ function EditarPermisoPageContent() {
     setCiudades([]);
     setSearchCiudad("");
     try {
-      const res = await fetch('https://countriesnow.space/api/v0.1/countries/cities', {
+      const res = await fetch(`${API_BASE_URL}/catalogos/ciudades`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ country: countryApiName })

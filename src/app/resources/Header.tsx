@@ -116,6 +116,7 @@ export const Header = () => {
     { name: 'Apelación de Multas', href: '/Servicios/Impugnacion', icon: <Car className="h-4 w-4" />, desc: 'Impugna multas de tránsito sin demora y automático.', featured: true },
     { name: 'Permisos de Salida', href: '/Servicios/PermisoSalida', icon: <UserIcon className="h-4 w-4" />, desc: 'Minuta para salida de menores (EN MINUTOS 24/7).', featured: true },
     { name: 'Registro de Marcas', href: '/Servicios/Marcas', icon: <Landmark className="h-4 w-4" />, desc: 'Protege tu marca en Ecuador: pagas solo por fase aprobada. Sin arriesgar todo el proceso.', featured: true },
+    { name: 'Constitución de SAS', href: '/Servicios/ConstitucionSAS', icon: <Gavel className="h-4 w-4" />, desc: 'Constituye tu SAS con diagnóstico guiado y precio vigente según tu caso.', featured: true },
   ];
 
   const companyItems = [

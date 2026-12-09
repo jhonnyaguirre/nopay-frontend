@@ -4,7 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 
-const SITE_URL = 'https://nopaylegal.com';
+import { SITE_URL, ORGANIZATION_ID, WEBSITE_ID, SOCIAL_IMAGE } from '../lib/seo/config';
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
@@ -50,22 +50,15 @@ export const metadata: Metadata = {
     title: 'NoPay | Servicios legales online en Ecuador',
     description:
       'Impugna multas, registra marcas, gestiona permisos de salida de menores y otros trÃ¡mites legales en Ecuador con tecnologÃ­a y respaldo profesional.',
-    images: [
-      {
-        url: '/images/logo.png',
-        width: 1200,
-        height: 630,
-        alt: 'NoPay LegalTech Ecuador',
-      },
-    ],
+    images: [{ ...SOCIAL_IMAGE }],
   },
 
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title: 'NoPay | Servicios legales online en Ecuador',
     description:
       'TrÃ¡mites legales digitales en Ecuador: multas, marcas, permisos de salida de menores y mÃ¡s.',
-    images: ['/images/logo.png'],
+    images: [{ ...SOCIAL_IMAGE }],
   },
 
   icons: {
@@ -104,6 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': ORGANIZATION_ID,
     name: 'NoPay',
     alternateName: 'NoPay LegalTech',
     url: SITE_URL,
@@ -125,14 +119,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': WEBSITE_ID,
+    publisher: { '@id': ORGANIZATION_ID },
     name: 'NoPay',
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
     inLanguage: 'es-EC',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${SITE_URL}/Servicios?search={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
   };
 
   return (

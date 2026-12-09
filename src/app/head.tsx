@@ -1,3 +1,5 @@
+import { SITE_URL, ORGANIZATION_ID } from '../lib/seo/config';
+
 ﻿// app/head.tsx
 export default function RootHead() {
   return (
@@ -12,8 +14,9 @@ export default function RootHead() {
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "Organization",
+            "@id": ORGANIZATION_ID,
             name: "NoPay",
-            url: "https://www.nopaylegal.com",
+            url: SITE_URL,
             logo: "https://www.nopaylegal.com/images/logo.png",
             sameAs: [
               "https://www.facebook.com/nopaylegal",

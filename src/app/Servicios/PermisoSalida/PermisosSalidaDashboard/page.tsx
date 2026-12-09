@@ -29,10 +29,8 @@ import {
   Clock,
   Filter,
   List,
-  MoreVertical,
   RefreshCw,
   Search,
-  ShieldCheck,
   PlusCircle,
   CreditCard,
   Plane,
@@ -45,7 +43,6 @@ import {
   Gauge,        // ← ícono correcto para "En ejecución"
 } from "lucide-react";
 
-import { Badge } from "components/Badge";
 
 // ---------- Tipos ----------
 interface PermisoSalida {
@@ -122,6 +119,47 @@ interface MissingField {
 
 const cn = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(" ");
+
+const formatFecha = (value?: string | null) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("es-EC");
+};
+
+const isPagoCompleto = (estado?: string | null) => {
+  const value = (estado || "").toLowerCase();
+  return value.includes("pagado") || value.includes("succeeded");
+};
+
+const estadoDescripcion = (estado?: string | null) => {
+  switch ((estado || "").trim()) {
+    case "EN REVISIÓN POR IA":
+      return "La información del trámite está siendo validada por NoPay.";
+    case "EXPERTO REVISANDO":
+      return "Un experto está revisando la información y documentación del caso.";
+    case "EN EJECUCIÓN":
+      return "El trámite se encuentra en gestión y ejecución.";
+    case "TERMINADO":
+      return "El trámite ha finalizado.";
+    case "ACTIVO":
+      return "Tu trámite está registrado y listo para continuar.";
+    default:
+      return "Consulta el avance y las acciones disponibles para este trámite.";
+  }
+};
+
+const getProgressStep = (estadoPago?: string | null, estadoAdmin?: string | null) => {
+  const estado = (estadoAdmin || "").trim();
+
+  if (estado === "TERMINADO") return 5;
+  if (estado === "EN EJECUCIÓN") return 4;
+  if (estado === "EXPERTO REVISANDO") return 3;
+  if (estado === "EN REVISIÓN POR IA") return 2;
+  if (isPagoCompleto(estadoPago)) return 2;
+
+  return 1;
+};
 
 // ---------- Funciones auxiliares ----------
 function getMissingFields(detalle: DetallePermiso): MissingField[] {
@@ -351,44 +389,31 @@ function EstadoBadge({
 function EstadoAdminBadge({ estado }: { estado: string }) {
   const e = (estado || "").trim();
 
-  if (e === "ACTIVO") {
-    return (
-      <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 border border-blue-200">
-        ACTIVO
-      </span>
-    );
-  }
-  if (e === "EN REVISIÓN POR IA") {
-    return (
-      <span className="inline-flex rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-bold text-cyan-700 border border-cyan-200">
-        EN REVISIÓN POR IA
-      </span>
-    );
-  }
-  if (e === "EXPERTO REVISANDO") {
-    return (
-      <span className="inline-flex rounded-full bg-purple-50 px-2.5 py-1 text-xs font-bold text-purple-700 border border-purple-200">
-        EXPERTO REVISANDO
-      </span>
-    );
-  }
-  if (e === "EN EJECUCIÓN") {
-    return (
-      <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 border border-amber-200">
-        EN EJECUCIÓN
-      </span>
-    );
-  }
-  if (e === "TERMINADO") {
-    return (
-      <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
-        TERMINADO
-      </span>
-    );
-  }
+  const styles: Record<string, string> = {
+    ACTIVO: "border-blue-200 bg-blue-50 text-blue-700",
+    "EN REVISIÓN POR IA": "border-amber-200 bg-amber-50 text-amber-700",
+    "EXPERTO REVISANDO": "border-violet-200 bg-violet-50 text-violet-700",
+    "EN EJECUCIÓN": "border-sky-200 bg-sky-50 text-sky-700",
+    TERMINADO: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  };
+
+  const labels: Record<string, string> = {
+    ACTIVO: "REGISTRADO",
+    "EN REVISIÓN POR IA": "EN REVISIÓN IA",
+    "EXPERTO REVISANDO": "EXPERTO REVISANDO",
+    "EN EJECUCIÓN": "EN EJECUCIÓN",
+    TERMINADO: "TERMINADO",
+  };
+
   return (
-    <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 border border-slate-200">
-      {estado || "DESCONOCIDO"}
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em]",
+        styles[e] || "border-slate-200 bg-slate-100 text-slate-600"
+      )}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
+      {labels[e] || e || "SIN ESTADO"}
     </span>
   );
 }
@@ -443,19 +468,18 @@ function DetalleExpandido({
 
   if (detalleLoading) {
     return (
-      <div className="flex justify-center py-10">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-          className="h-10 w-10 rounded-full border-4 border-slate-200 border-t-cyan-600"
-        />
+      <div className="flex min-h-[260px] items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-sm font-semibold text-slate-500">
+          <Loader2 className="h-7 w-7 animate-spin text-pink-500" />
+          Cargando expediente...
+        </div>
       </div>
     );
   }
 
   if (detalleError) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50/70 p-4 text-center text-sm text-red-700">
+      <div className="rounded-2xl border border-red-200 bg-red-50/70 p-5 text-center text-sm font-semibold text-red-700">
         <ExclamationTriangleIcon className="mx-auto mb-2 h-6 w-6" />
         {detalleError}
       </div>
@@ -464,280 +488,304 @@ function DetalleExpandido({
 
   if (!detalle) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center">
+      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center">
         <DocumentMagnifyingGlassIcon className="mx-auto mb-3 h-8 w-8 text-slate-400" />
-        <p className="text-sm text-slate-600">
+        <p className="text-sm font-semibold text-slate-600">
           No hay información de detalle disponible.
         </p>
       </div>
     );
   }
 
-  const isSucceeded =
-    (detalle.estado_pago ?? "").toLowerCase().includes("pagado") ||
-    (detalle.estado_pago ?? "").toLowerCase().includes("succeeded");
+  const isSucceeded = isPagoCompleto(detalle.estado_pago);
+  const progressStep = getProgressStep(
+    detalle.estado_pago,
+    detalle.estadoAdminNombre
+  );
+
+  const progressItems = [
+    { step: 1, label: "Realizar pago", detail: "Completa el pago del servicio" },
+    { step: 2, label: "Revisión IA", detail: "Validación inicial del trámite" },
+    { step: 3, label: "Revisión experta", detail: "Un experto revisa tu caso" },
+    { step: 4, label: "Ejecución", detail: "Gestión del trámite" },
+    { step: 5, label: "Finalizado", detail: "Confirmación del proceso" },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Cabecera del permiso */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="rounded-[24px] border border-slate-200 bg-white p-4">
-          <h4 className="mb-4 flex items-center text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-            <Calendar className="mr-2 h-4 w-4" />
-            Fechas
-          </h4>
-          <div className="space-y-2">
-            <div className="flex justify-between">
-              <span className="text-sm text-slate-500">Salida:</span>
-              <span className="text-sm font-semibold text-slate-900">
-                {detalle.fecha_salida
-                  ? new Date(detalle.fecha_salida).toLocaleDateString("es-ES")
-                  : "—"}
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <section className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <Calendar className="h-4 w-4" />
+            </div>
+            <h4 className="text-sm font-black text-slate-900">Fechas</h4>
+          </div>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-sm font-medium text-slate-500">Fecha de salida</span>
+              <span className="text-sm font-black text-slate-900">{formatFecha(detalle.fecha_salida)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-sm font-medium text-slate-500">Fecha de retorno</span>
+              <span className="text-sm font-black text-slate-900">
+                {detalle.salida_indefinida ? "Indefinida" : formatFecha(detalle.fecha_retorno)}
               </span>
             </div>
-            {!detalle.salida_indefinida && (
-              <div className="flex justify-between">
-                <span className="text-sm text-slate-500">Retorno:</span>
-                <span className="text-sm font-semibold text-slate-900">
-                  {detalle.fecha_retorno
-                    ? new Date(detalle.fecha_retorno).toLocaleDateString("es-ES")
-                    : "—"}
-                </span>
-              </div>
-            )}
-            {detalle.salida_indefinida && (
-              <div className="flex justify-between">
-                <span className="text-sm text-slate-500">Salida indefinida:</span>
-                <span className="text-sm font-semibold text-slate-900">Sí</span>
-              </div>
-            )}
+            <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3">
+              <span className="text-sm font-medium text-slate-500">Tiempo de estadía</span>
+              <span className="text-sm font-black text-slate-900">{detalle.tiempo_estadia_descripcion || "—"}</span>
+            </div>
             {detalle.descripcion_salida_indefinida && (
-              <div className="mt-2 text-sm text-slate-600">
-                <span className="block text-xs text-slate-400">Descripción:</span>
+              <p className="rounded-xl bg-slate-50 p-3 text-xs font-medium leading-relaxed text-slate-600">
                 {detalle.descripcion_salida_indefinida}
-              </div>
+              </p>
             )}
           </div>
-        </div>
+        </section>
 
-        <div className="rounded-[24px] border border-slate-200 bg-white p-4">
-          <h4 className="mb-4 flex items-center text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-            <Plane className="mr-2 h-4 w-4" />
-            Viaje
-          </h4>
+        <section className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-600">
+              <Plane className="h-4 w-4" />
+            </div>
+            <h4 className="text-sm font-black text-slate-900">Viaje</h4>
+          </div>
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-4">
+              <span className="text-sm font-medium text-slate-500">Destino</span>
+              <span className="max-w-[60%] text-right text-sm font-black text-slate-900">{detalle.destino || "—"}</span>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <span className="text-sm font-medium text-slate-500">Motivo</span>
+              <span className="max-w-[60%] text-right text-sm font-black text-slate-900">{detalle.motivo_viaje || "No especificado"}</span>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <span className="text-sm font-medium text-slate-500">Transporte</span>
+              <span className="max-w-[60%] text-right text-sm font-black text-slate-900">
+                {detalle.medio_transporte || "—"}
+                {detalle.aerolinea_transporte ? ` · ${detalle.aerolinea_transporte}` : ""}
+              </span>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <span className="text-sm font-medium text-slate-500">Viaja con</span>
+              <span className="max-w-[60%] text-right text-sm font-black text-slate-900">{detalle.viaja_con || "No especificado"}</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <Gauge className="h-4 w-4" />
+            </div>
+            <h4 className="text-sm font-black text-slate-900">Estado del trámite</h4>
+          </div>
+          <EstadoAdminBadge estado={detalle.estadoAdminNombre} />
+          <p className="mt-4 text-sm font-medium leading-relaxed text-slate-500">
+            {estadoDescripcion(detalle.estadoAdminNombre)}
+          </p>
+          {detalle.observacion_validacion_legal && (
+            <div className="mt-4 rounded-xl border border-amber-100 bg-amber-50 p-3">
+              <p className="text-[10px] font-black uppercase tracking-[0.14em] text-amber-700">Observación</p>
+              <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-800">{detalle.observacion_validacion_legal}</p>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+        <section className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <Users className="h-4 w-4" />
+            </div>
+            <div>
+              <h4 className="text-sm font-black text-slate-900">Personas involucradas</h4>
+              <p className="text-xs font-medium text-slate-400">Participantes registrados en este trámite</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {detalle.intervinientes.map((persona, idx) => (
+              <div key={`${persona.cedula}-${idx}`} className="rounded-2xl border border-slate-200 bg-slate-50/50 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-black text-slate-900">{persona.nombres} {persona.apellidos}</p>
+                    <p className="mt-1 text-[10px] font-black uppercase tracking-[0.1em] text-slate-400">
+                      {persona.rol_funcional || persona.tipo_persona.replace(/_/g, " ")}
+                      {persona.parentesco ? ` · ${persona.parentesco}` : ""}
+                    </p>
+                    <p className="mt-2 text-xs font-semibold text-slate-500">Cédula: {persona.cedula || "—"}</p>
+                  </div>
+                  {persona.es_otorgante && (
+                    <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-black uppercase text-emerald-700">Autoriza</span>
+                  )}
+                </div>
+                {persona.autoriza_salida === false && (
+                  <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700">No autoriza la salida</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+              <MapPin className="h-4 w-4" />
+            </div>
+            <h4 className="text-sm font-black text-slate-900">Suscripción y estadía</h4>
+          </div>
+          <div className="space-y-3">
+            {[
+              ["Ciudad de suscripción", detalle.ciudad_suscripcion || "—"],
+              ["Provincia", detalle.provincia_suscripcion || "—"],
+              ["País", detalle.pais_suscripcion || "ECUADOR"],
+              ["Dirección en el exterior", detalle.direccion_estadia_exterior || "—"],
+              ["Teléfono en el exterior", detalle.telefono_estadia_exterior || "—"],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="flex items-start justify-between gap-4">
+                <span className="text-sm font-medium text-slate-500">{label}</span>
+                <span className="max-w-[58%] text-right text-sm font-black text-slate-900">{value}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <section className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_360px]">
+          <div>
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <CreditCard className="h-4 w-4" />
+              </div>
+              <h4 className="text-sm font-black text-slate-900">Pago y estado legal</h4>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <p className="text-xs font-bold text-slate-400">Estado del pago</p>
+                <div className="mt-2"><PagoBadge estado={detalle.estado_pago} /></div>
+              </div>
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <p className="text-xs font-bold text-slate-400">Monto del servicio</p>
+                <p className="mt-2 text-xl font-black tracking-tight text-slate-900">USD {Number(valorPermisoSalida).toFixed(2)}</p>
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-2">
-            <div className="flex justify-between">
-              <span className="text-sm text-slate-500">Destino:</span>
-              <span className="text-sm font-semibold text-slate-900">
-                {detalle.destino || "—"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-sm text-slate-500">Motivo:</span>
-              <span className="text-sm font-semibold text-slate-900">
-                {detalle.motivo_viaje || "No especificado"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-sm text-slate-500">Transporte:</span>
-              <span className="text-sm font-semibold text-slate-900">
-                {detalle.medio_transporte}
-                {detalle.aerolinea_transporte && ` - ${detalle.aerolinea_transporte}`}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-sm text-slate-500">Viaja con:</span>
-              <span className="text-sm font-semibold text-slate-900">
-                {detalle.viaja_con || "No especificado"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-sm text-slate-500">Acompañante:</span>
-              <span className="text-sm font-semibold text-slate-900">
-                {detalle.tiene_acompanante ? "Sí" : "No"}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Intervinientes */}
-      <div className="rounded-[24px] border border-slate-200 bg-white p-4">
-        <h4 className="mb-4 flex items-center text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-          <Users className="mr-2 h-4 w-4" />
-          Personas involucradas
-        </h4>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {detalle.intervinientes.map((p, idx) => (
-            <div key={idx} className="rounded-xl border border-slate-200 p-3">
-              <p className="font-semibold text-slate-900">
-                {p.nombres} {p.apellidos}
-              </p>
-              <p className="text-xs text-slate-500">
-                {p.tipo_persona} {p.parentesco && `(${p.parentesco})`}
-              </p>
-              <p className="text-xs text-slate-500">Cédula: {p.cedula}</p>
-              {p.es_otorgante && (
-                <Badge
-                  variant="outline"
-                  className="mt-2 border-emerald-200 bg-emerald-50 text-emerald-700"
-                >
-                  Otorga autorización
-                </Badge>
-              )}
-              {p.autoriza_salida === false && (
-                <Badge
-                  variant="outline"
-                  className="mt-2 border-amber-200 bg-amber-50 text-amber-700"
-                >
-                  No autoriza
-                </Badge>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Información adicional y pago */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="rounded-[24px] border border-slate-200 bg-white p-4">
-          <h4 className="mb-4 flex items-center text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-            <MapPin className="mr-2 h-4 w-4" />
-            Suscripción y estadía
-          </h4>
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-slate-500">Ciudad suscripción:</span>
-              <span className="font-semibold">
-                {detalle.ciudad_suscripcion || "—"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Provincia:</span>
-              <span className="font-semibold">
-                {detalle.provincia_suscripcion || "—"}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">País suscripción:</span>
-              <span className="font-semibold">
-                {detalle.pais_suscripcion || "ECUADOR"}
-              </span>
-            </div>
-            <div className="mt-3 border-t pt-2">
-              <p className="text-slate-500">Tiempo estadía:</p>
-              <p className="font-semibold">
-                {detalle.tiempo_estadia_descripcion || "—"}
-              </p>
-            </div>
-            <div>
-              <p className="text-slate-500">Dirección en exterior:</p>
-              <p className="font-semibold">
-                {detalle.direccion_estadia_exterior || "—"}
-              </p>
-            </div>
-            <div>
-              <p className="text-slate-500">Teléfono exterior:</p>
-              <p className="font-semibold">
-                {detalle.telefono_estadia_exterior || "—"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-[24px] border border-slate-200 bg-white p-4">
-          <h4 className="mb-4 flex items-center text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-            <CreditCard className="mr-2 h-4 w-4" />
-            Pago y estado legal
-          </h4>
-          <div className="space-y-4">
-            <div className="flex justify-between">
-              <span className="text-sm text-slate-500">Estado del trámite:</span>
-              <EstadoAdminBadge estado={detalle.estadoAdminNombre} />
-            </div>
-            <div className="flex justify-between">
-              <span className="text-sm text-slate-500">Estado del pago:</span>
-              <PagoBadge estado={detalle.estado_pago} />
-            </div>
+            {!isSucceeded && (
+              <button
+                onClick={() => {
+                  SessionPaymentManager.guardar({
+                    citacion: String(permiso.secuencial),
+                    servicio: String(detalle.secuencial),
+                    item: `Autorización - ${detalle.destino} - PERMISO DE SALIDA`,
+                    valor: String(valorPermisoSalida),
+                    cedula: detalle.intervinientes.find((i) => i.tipo_persona === "MENOR")?.cedula || "",
+                  });
+                  router.push("/resumenPago");
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white shadow-sm transition hover:bg-emerald-700"
+              >
+                <Wallet className="h-4 w-4" />
+                Procesar pago
+              </button>
+            )}
 
             {!isSucceeded && (
-              <>
-                <button
-                  onClick={() => {
-                    SessionPaymentManager.guardar({
-                      citacion: String(permiso.secuencial),
-                      servicio: String(detalle.secuencial),
-                      item: `Autorización - ${detalle.destino} - PERMISO DE SALIDA`,
-                      valor: String(valorPermisoSalida),
-                      cedula:
-                        detalle.intervinientes.find(
-                          (i) => i.tipo_persona === "MENOR"
-                        )?.cedula || "",
-                    });
-                    router.push("/resumenPago");
-                  }}
-                  className="w-full rounded-xl bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700"
-                >
-                  <Wallet className="mr-2 inline h-4 w-4" />
-                  Procesar pago
-                </button>
-
-                <button
-                  onClick={() => onEditClick(permiso.codigo_tramite)}
-                  className="mt-2 w-full rounded-xl bg-slate-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
-                >
-                  <Edit className="mr-2 inline h-4 w-4" />
-                  Revisar y confirmar información
-                </button>
-
-                {!detalle.listo_para_documento && (
-                  <button
-                    onClick={onCompleteInfo}
-                    className="mt-2 w-full rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-amber-700"
-                  >
-                    <Edit className="mr-2 inline h-4 w-4" />
-                    Completar información
-                  </button>
-                )}
-              </>
+              <button
+                onClick={() => onEditClick(permiso.codigo_tramite)}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-50"
+              >
+                <Edit className="h-4 w-4" />
+                Revisar y confirmar información
+              </button>
             )}
 
-            {isSucceeded && detalle.listo_para_documento && (
-              <div className="mt-2 rounded-xl bg-emerald-50 p-3 text-center text-sm text-emerald-700">
-                <CheckCircle2 className="mr-1 inline h-4 w-4" />
-                Toda la información cargada está validada y completada
-              </div>
+            {!isSucceeded && !detalle.listo_para_documento && (
+              <button
+                onClick={onCompleteInfo}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-black text-amber-700 transition hover:bg-amber-100"
+              >
+                <Edit className="h-4 w-4" />
+                Completar información
+              </button>
             )}
 
             {detalle.listo_para_documento && (
               <button
                 onClick={() => onGenerarMinuta(permiso.secuencial)}
                 disabled={generatingSecuencial === permiso.secuencial}
-                className="w-full rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-70"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-black text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {generatingSecuencial === permiso.secuencial ? (
                   <>
-                    <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     Generando minuta...
                   </>
                 ) : (
                   <>
-                    <FileText className="mr-2 inline h-4 w-4" />
-                    Minuta Legal
+                    <FileText className="h-4 w-4" />
+                    Minuta legal
                   </>
                 )}
               </button>
             )}
 
-            <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-xs text-slate-500">Observaciones legales:</p>
-              <p className="text-sm text-slate-700">
-                {detalle.observacion_validacion_legal || "Sin observaciones"}
-              </p>
+            {isSucceeded && detalle.listo_para_documento && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-xs font-bold text-emerald-700">
+                Información validada y completada
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-[22px] border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <List className="h-4 w-4" />
+          </div>
+          <div>
+            <h4 className="text-sm font-black text-slate-900">Próximos pasos</h4>
+            <p className="text-xs font-medium text-slate-400">Sigue el avance de este trámite</p>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto pb-1">
+          <div className="min-w-[720px]">
+            <div className="relative grid grid-cols-5 gap-2">
+              <div className="absolute left-[10%] right-[10%] top-4 h-px bg-slate-200" />
+              <div
+                className="absolute left-[10%] top-4 h-px bg-gradient-to-r from-blue-500 to-pink-500 transition-all"
+                style={{ width: `${Math.max(0, ((progressStep - 1) / 4) * 80)}%` }}
+              />
+              {progressItems.map((item) => {
+                const completed = item.step < progressStep;
+                const current = item.step === progressStep;
+                return (
+                  <div key={item.step} className="relative z-10 flex flex-col items-center text-center">
+                    <div
+                      className={cn(
+                        "flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-black",
+                        completed && "border-emerald-500 bg-emerald-500 text-white",
+                        current && "border-blue-600 bg-blue-600 text-white shadow-lg shadow-blue-200",
+                        !completed && !current && "border-slate-200 bg-white text-slate-400"
+                      )}
+                    >
+                      {completed ? <CheckCircle2 className="h-4 w-4" /> : item.step}
+                    </div>
+                    <p className="mt-3 text-xs font-black text-slate-800">{item.label}</p>
+                    <p className="mt-1 max-w-[130px] text-[10px] font-medium leading-relaxed text-slate-400">{item.detail}</p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
@@ -752,8 +800,8 @@ interface MobileServiceCardProps {
   detalleError: string | null;
   onCompleteInfo: () => void;
   onEditClick: (codigo: string) => void;
-onGenerarMinuta: (secuencial: number) => void;
-generatingSecuencial: number | null;
+  onGenerarMinuta: (secuencial: number) => void;
+  generatingSecuencial: number | null;
 }
 
 const MobileServiceCard = ({
@@ -764,73 +812,58 @@ const MobileServiceCard = ({
   detalleLoading,
   detalleError,
   onCompleteInfo,
-onEditClick,
-onGenerarMinuta,
-generatingSecuencial,
+  onEditClick,
+  onGenerarMinuta,
+  generatingSecuencial,
 }: MobileServiceCardProps) => {
-  const router = useRouter();
   const isExpanded = expandedRow === permiso.secuencial;
 
   return (
     <motion.div
-      whileHover={{ y: -2 }}
-      className="mb-4 overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm"
+      layout
+      className={cn(
+        "mb-4 overflow-hidden rounded-[24px] border bg-white shadow-sm transition",
+        isExpanded
+          ? "border-blue-200 shadow-[0_18px_50px_-28px_rgba(59,130,246,0.55)]"
+          : "border-slate-200"
+      )}
     >
-      <div
-        className="cursor-pointer p-4"
+      <button
+        type="button"
+        className="w-full p-4 text-left"
         onClick={() => setExpandedRow(isExpanded ? null : permiso.secuencial)}
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-600 to-blue-700 text-sm font-bold text-white">
-              {permiso.codigo_tramite?.charAt(0) || "P"}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">#{permiso.secuencial}</span>
+              <span className="h-1 w-1 rounded-full bg-slate-300" />
+              <span className="truncate text-xs font-black text-slate-700">{permiso.codigo_tramite}</span>
             </div>
-            <div className="min-w-0">
-              <p className="truncate font-semibold text-slate-900">
-                {permiso.codigo_tramite}
-              </p>
-              <p className="mt-0.5 text-sm text-slate-500">{permiso.destino}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                  #{permiso.secuencial}
-                </span>
-                <EstadoAdminBadge estado={permiso.estadoAdminNombre} />
-                <PagoBadge estado={permiso.estado_pago} />
-              </div>
+            <p className="mt-3 flex items-center gap-2 text-sm font-black text-slate-950">
+              <Plane className="h-4 w-4 shrink-0 text-pink-500" />
+              <span className="truncate">{permiso.destino}</span>
+            </p>
+            <p className="mt-2 text-xs font-semibold text-slate-500">Salida: {formatFecha(permiso.fecha_salida)}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <EstadoAdminBadge estado={permiso.estadoAdminNombre} />
+              <PagoBadge estado={permiso.estado_pago} />
             </div>
           </div>
-          <div className="shrink-0">
-            {permiso.estado_pago !== "Pagado" &&
-              permiso.estado_pago !== "Transaction succeeded" && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    SessionPaymentManager.guardar({
-                      citacion: String(permiso.secuencial),
-                      servicio: String(permiso.secuencial),
-                      item: `Permiso de salida - ${permiso.codigo_tramite}`,
-                      valor: String(valorPermisoSalida),
-                      cedula: "",
-                    });
-                    router.push("/resumenPago");
-                  }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-green-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-700"
-                >
-                  <Wallet className="h-4 w-4" />
-                  Pagar
-                </button>
-              )}
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50">
+            {isExpanded ? <ChevronUp className="h-4 w-4 text-slate-600" /> : <ChevronDown className="h-4 w-4 text-slate-600" />}
           </div>
         </div>
-      </div>
+      </button>
 
-      <AnimatePresence>
+      <AnimatePresence initial={false}>
         {isExpanded && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="border-t border-slate-200 bg-slate-50/60 p-4"
+            transition={{ duration: 0.2 }}
+            className="border-t border-slate-100 bg-slate-50/60 p-3"
           >
             <DetalleExpandido
               detalle={detalle}
@@ -862,38 +895,69 @@ const KpiCard = ({
   percentage: string;
   icon: React.ComponentType<{ className?: string }>;
   tone?: "default" | "warning" | "success" | "neutral" | "info";
-}) => (
-  <motion.div
-    whileHover={{ y: -3 }}
-    className={cn(
-      "rounded-[24px] border p-5 shadow-sm transition",
-      tone === "default" && "border-slate-200 bg-white",
-      tone === "warning" && "border-amber-200 bg-amber-50/70",
-      tone === "success" && "border-emerald-200 bg-emerald-50/70",
-      tone === "neutral" && "border-slate-200 bg-slate-50/80"
-    )}
-  >
-    <div className="flex items-start justify-between gap-4">
-      <div>
-        <p className="text-sm font-medium text-slate-600">{title}</p>
-        <p className="mt-2 text-3xl font-bold text-slate-900">{value}</p>
-        <p className="mt-1 text-sm text-slate-500">{percentage}</p>
+}) => {
+  const toneClasses = {
+    default: {
+      card: "border-blue-100 bg-gradient-to-br from-white to-blue-50/70",
+      icon: "bg-blue-50 text-blue-600",
+      bar: "from-blue-500 to-blue-300",
+    },
+    warning: {
+      card: "border-amber-100 bg-gradient-to-br from-white to-amber-50/70",
+      icon: "bg-amber-50 text-amber-600",
+      bar: "from-amber-500 to-amber-300",
+    },
+    info: {
+      card: "border-violet-100 bg-gradient-to-br from-white to-violet-50/70",
+      icon: "bg-violet-50 text-violet-600",
+      bar: "from-violet-500 to-violet-300",
+    },
+    neutral: {
+      card: "border-sky-100 bg-gradient-to-br from-white to-sky-50/70",
+      icon: "bg-sky-50 text-sky-600",
+      bar: "from-sky-500 to-sky-300",
+    },
+    success: {
+      card: "border-emerald-100 bg-gradient-to-br from-white to-emerald-50/70",
+      icon: "bg-emerald-50 text-emerald-600",
+      bar: "from-emerald-500 to-emerald-300",
+    },
+  } as const;
+
+  const classes = toneClasses[tone];
+
+  return (
+    <motion.div
+      whileHover={{ y: -3 }}
+      className={cn(
+        "min-w-[190px] rounded-[22px] border p-5 shadow-sm transition lg:min-w-0",
+        classes.card
+      )}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-black text-slate-600">{title}</p>
+          <p className="mt-3 text-3xl font-black tracking-[-0.05em] text-slate-950">{value}</p>
+          <p className="mt-1 text-xs font-semibold text-slate-400">{percentage}</p>
+        </div>
+        <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl", classes.icon)}>
+          <Icon className="h-5 w-5" />
+        </div>
       </div>
-      <div
-        className={cn(
-          "rounded-2xl p-3",
-          tone === "default" && "bg-cyan-50 text-cyan-700",
-          tone === "warning" && "bg-amber-100 text-amber-700",
-          tone === "success" && "bg-emerald-100 text-emerald-700",
-          tone === "neutral" && "bg-slate-100 text-slate-700"
-        )}
-      >
-        <Icon className="h-5 w-5" />
+      <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/80">
+        <div
+          className={cn("h-full rounded-full bg-gradient-to-r", classes.bar)}
+          style={{
+            width:
+              percentage === "Histórico"
+                ? "100%"
+                : `${Math.min(100, Math.max(6, Number.parseInt(percentage) || 0))}%`,
+          }}
+        />
       </div>
-    </div>
-    <div className="mt-4 h-1 w-full rounded-full bg-slate-200" />
-  </motion.div>
-);
+    </motion.div>
+  );
+};
 
 // ---------- Componente principal ----------
 export default function PermisosSalidaDashboard() {
@@ -1238,89 +1302,52 @@ export default function PermisosSalidaDashboard() {
         <main className="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl space-y-6">
             {/* Header principal */}
-            <div className="rounded-[30px] border border-slate-200/80 bg-white/90 p-6 shadow-[0_30px_90px_-35px_rgba(15,23,42,0.35)] backdrop-blur-xl sm:p-8">
-              <div className="mb-6 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-200/60">
-                    <ShieldCheck className="h-7 w-7" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-700">
-                      Trámites legales
-                    </p>
-                    <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                      Permisos de salida del país
-                    </h1>
-                    <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
-                      Gestiona todos tus permisos de salida para menores. Revisa
-                      el estado de cada trámite, accede a los detalles y realiza
-                      el pago correspondiente.
-                    </p>
-                  </div>
-                </div>
+            <section className="relative overflow-hidden rounded-[30px] border border-slate-200/80 bg-white/95 shadow-[0_30px_90px_-35px_rgba(15,23,42,0.28)] backdrop-blur-xl">
+              <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-gradient-to-br from-pink-200/50 via-orange-100/40 to-transparent blur-2xl" />
+              <div className="pointer-events-none absolute right-8 top-6 hidden h-28 w-28 rotate-6 items-center justify-center rounded-[28px] border border-white/80 bg-gradient-to-br from-pink-100 to-orange-50 text-pink-500 shadow-lg lg:flex">
+                <Plane className="h-12 w-12 -rotate-12" />
+              </div>
 
-                <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
+              <div className="relative px-5 py-7 sm:px-8 sm:py-9 lg:pr-48">
+                <p className="text-[10px] font-black uppercase tracking-[0.22em] text-sky-600">
+                  Trámites legales
+                </p>
+                <h1 className="mt-3 text-[2rem] font-black leading-[1.02] tracking-[-0.045em] text-slate-950 sm:text-[2.6rem]">
+                  Permisos de salida del país
+                </h1>
+                <p className="mt-3 max-w-3xl text-sm font-medium leading-relaxed text-slate-500 sm:text-base">
+                  Revisa, gestiona y continúa tus permisos de salida. Consulta
+                  el estado de cada trámite y accede a sus acciones disponibles.
+                </p>
+
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                   <button
                     onClick={handleRefresh}
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700 shadow-sm transition hover:bg-slate-50"
                   >
-                    <RefreshCw
-                      size={16}
-                      className={
-                        loading
-                          ? "animate-spin text-slate-500"
-                          : "text-slate-500"
-                      }
-                    />
+                    <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
                     Actualizar
                   </button>
+
                   <button
                     onClick={handleClick}
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:translate-y-[-1px] hover:shadow-xl"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-600 via-rose-500 to-orange-400 px-5 py-3 text-sm font-black text-white shadow-lg shadow-pink-200/50 transition hover:-translate-y-0.5 hover:shadow-xl"
                   >
-                    <PlusCircle size={16} />
+                    <PlusCircle className="h-4 w-4" />
                     Nuevo permiso
                   </button>
                 </div>
               </div>
+            </section>
 
-              {/* KPIs */}
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-                <KpiCard
-                  title="Total"
-                  value={total}
-                  percentage="Histórico"
-                  icon={List}
-                  tone="default"
-                />
-                <KpiCard
-                  title="En revisión IA"
-                  value={enRevisionIA}
-                  percentage={total > 0 ? `${Math.round((enRevisionIA / total) * 100)}%` : "0%"}
-                  icon={Clock}
-                  tone="warning"
-                />
-                <KpiCard
-                  title="Experto revisando"
-                  value={expertoRevisando}
-                  percentage={total > 0 ? `${Math.round((expertoRevisando / total) * 100)}%` : "0%"}
-                  icon={Users}
-                  tone="info"
-                />
-                <KpiCard
-                  title="En ejecución"
-                  value={enEjecucion}
-                  percentage={total > 0 ? `${Math.round((enEjecucion / total) * 100)}%` : "0%"}
-                  icon={Gauge}
-                  tone="neutral"
-                />
-                <KpiCard
-                  title="Terminados"
-                  value={terminados}
-                  percentage={total > 0 ? `${Math.round((terminados / total) * 100)}%` : "0%"}
-                  icon={CheckCircle2}
-                  tone="success"
-                />
+            {/* KPIs */}
+            <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+              <div className="flex gap-4 lg:grid lg:grid-cols-5">
+                <KpiCard title="Total de trámites" value={total} percentage="Histórico" icon={FileText} tone="default" />
+                <KpiCard title="En revisión IA" value={enRevisionIA} percentage={total > 0 ? `${Math.round((enRevisionIA / total) * 100)}%` : "0%"} icon={Clock} tone="warning" />
+                <KpiCard title="Experto revisando" value={expertoRevisando} percentage={total > 0 ? `${Math.round((expertoRevisando / total) * 100)}%` : "0%"} icon={Users} tone="info" />
+                <KpiCard title="En ejecución" value={enEjecucion} percentage={total > 0 ? `${Math.round((enEjecucion / total) * 100)}%` : "0%"} icon={Gauge} tone="neutral" />
+                <KpiCard title="Terminados" value={terminados} percentage={total > 0 ? `${Math.round((terminados / total) * 100)}%` : "0%"} icon={CheckCircle2} tone="success" />
               </div>
             </div>
 
@@ -1329,17 +1356,17 @@ export default function PermisosSalidaDashboard() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.1 }}
-              className="overflow-hidden rounded-[30px] border border-slate-200/80 bg-white/90 shadow-[0_30px_90px_-35px_rgba(15,23,42,0.35)] backdrop-blur-xl"
+              className="overflow-hidden rounded-[26px] border border-slate-200/80 bg-white/95 shadow-[0_24px_70px_-34px_rgba(15,23,42,0.32)] backdrop-blur-xl"
             >
               <div className="border-b border-slate-200 px-4 py-4 sm:px-6">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div>
-                    <h2 className="text-lg font-bold text-slate-900">
-                      Listado de trámites
+                    <h2 className="text-xl font-black tracking-[-0.02em] text-slate-950">
+                      Servicios contratados
                     </h2>
-                    <p className="mt-1 text-sm text-slate-600">
-                      Revisa el estado, detalle y acciones disponibles para cada
-                      permiso.
+                    <p className="mt-1 text-sm font-medium text-slate-500">
+                      Consulta tus permisos de salida y continúa cada trámite
+                      desde un solo lugar.
                     </p>
                   </div>
                   <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
@@ -1361,7 +1388,7 @@ export default function PermisosSalidaDashboard() {
                       <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Buscar por código, destino, estado..."
+                        placeholder="Buscar por código, destino..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100"
@@ -1515,7 +1542,10 @@ export default function PermisosSalidaDashboard() {
                           <React.Fragment key={permiso.secuencial}>
                             <motion.tr
                               whileHover={{ backgroundColor: "rgba(248,250,252,1)" }}
-                              className="cursor-pointer"
+                              className={cn(
+                                "cursor-pointer transition",
+                                isExpanded && "bg-blue-50/40"
+                              )}
                               onClick={() =>
                                 setExpandedRow(isExpanded ? null : permiso.secuencial)
                               }
@@ -1545,9 +1575,25 @@ export default function PermisosSalidaDashboard() {
                               <td className="px-6 py-4 text-sm">
                                 <PagoBadge estado={permiso.estado_pago} />
                               </td>
-                              <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
-                                <button className="rounded-xl border border-slate-200 p-2 text-slate-400 transition hover:bg-slate-50 hover:text-slate-700">
-                                  <MoreVertical className="h-4 w-4" />
+                              <td
+                                className="px-6 py-4 text-right"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedRow(
+                                      isExpanded ? null : permiso.secuencial
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                                >
+                                  Ver detalle
+                                  {isExpanded ? (
+                                    <ChevronUp className="h-4 w-4" />
+                                  ) : (
+                                    <ChevronDown className="h-4 w-4" />
+                                  )}
                                 </button>
                               </td>
                             </motion.tr>
@@ -1560,7 +1606,7 @@ export default function PermisosSalidaDashboard() {
                                   exit={{ opacity: 0, height: 0 }}
                                   transition={{ duration: 0.2 }}
                                 >
-                                  <td colSpan={7} className="bg-slate-50/70 px-6 py-5">
+                                  <td colSpan={7} className="border-y border-blue-100 bg-gradient-to-b from-blue-50/40 to-slate-50/70 px-4 py-4 lg:px-6 lg:py-5">
                                     <DetalleExpandido
                                       detalle={detalle}
                                       detalleLoading={detalleLoading}

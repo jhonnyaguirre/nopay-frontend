@@ -166,6 +166,46 @@ const esCedulaSesionValida = (valor: any): boolean => {
   return true;
 };
 
+// PERMISO_ESTADIA_AUTO_V2
+const calcularDiasEstadia = (
+  fechaSalida: string,
+  fechaRetorno: string
+): string => {
+  if (!fechaSalida || !fechaRetorno) return '';
+
+  const salidaPartes = fechaSalida.split('-').map(Number);
+  const retornoPartes = fechaRetorno.split('-').map(Number);
+
+  if (salidaPartes.length !== 3 || retornoPartes.length !== 3) {
+    return '';
+  }
+
+  const salidaUtc = Date.UTC(
+    salidaPartes[0],
+    salidaPartes[1] - 1,
+    salidaPartes[2]
+  );
+
+  const retornoUtc = Date.UTC(
+    retornoPartes[0],
+    retornoPartes[1] - 1,
+    retornoPartes[2]
+  );
+
+  if (
+    !Number.isFinite(salidaUtc) ||
+    !Number.isFinite(retornoUtc) ||
+    retornoUtc < salidaUtc
+  ) {
+    return '';
+  }
+
+  const dias = Math.round(
+    (retornoUtc - salidaUtc) / (24 * 60 * 60 * 1000)
+  );
+
+  return `${dias} ${dias === 1 ? 'día' : 'días'}`;
+};
 export default function WizardSalidaPais() {
   const router = useRouter();
   const logout = useLogout();
@@ -251,7 +291,7 @@ const [showEssentialContacts, setShowEssentialContacts] = useState(false);
 useEffect(() => {
     const cargarPaises = async () => {
       try {
-        const res = await fetch('https://restcountries.com/v3.1/all?fields=name,cca2,flag,translations');
+        const res = await fetch(`${API_BASE_URL}/catalogos/paises`);
         const data = await res.json();
 
         const lista = data
@@ -267,7 +307,7 @@ useEffect(() => {
         setPaises(lista);
       } catch (error) {
         console.error('Error cargando países:', error);
-        setPaises([{ id: 'DZ', nombre: 'Argelia', apiName: 'Algeria', flag: '🇩🇿' }]);
+        setPaises([]);
       } finally {
         setLoadingPaises(false);
       }
@@ -582,7 +622,7 @@ const cedulaEstaRepetida = (cedula: string, exclude?: { tipo: string; index?: nu
 		  setSearchCiudad('');
 
 		  try {
-			const res = await fetch('https://countriesnow.space/api/v0.1/countries/cities', {
+			const res = await fetch(`${API_BASE_URL}/catalogos/ciudades`, {
 			  method: 'POST',
 			  headers: { 'Content-Type': 'application/json' },
 			  body: JSON.stringify({ country: countryApiName })
@@ -683,7 +723,7 @@ const onCedulaChange = (
     if (!viaje.provinciaSuscripcion) issues.push('Ingresa provincia de suscripción');
 
     if (!viaje.motivoViaje) issues.push('Ingresa motivo del viaje');
-    if (!viaje.tiempoEstadiaDescripcion) issues.push('Ingresa tiempo de estadía');
+    if (!viaje.tiempoEstadiaDescripcion) issues.push('No se pudo calcular el tiempo de estadía');
     if (!viaje.direccionEstadiaExterior) issues.push('Ingresa dirección en el exterior');
 
     //if (!viaje.telefonoEstadiaExterior) issues.push('Ingresa teléfono en el exterior');
@@ -1407,21 +1447,24 @@ const onCedulaChange = (
                     className="w-full rounded-2xl border-2 border-slate-100 p-4 font-bold outline-none focus:border-blue-400"
                   />
 
-                  <input
-                    type="text"
-                    value={viaje.tiempoEstadiaDescripcion}
-                    onChange={(e) => setViaje(prev => ({ ...prev, tiempoEstadiaDescripcion: e.target.value }))}
-                    placeholder="Tiempo de estadía (ej: 20 días)"
-                    className="w-full rounded-2xl border-2 border-slate-100 p-4 font-bold outline-none focus:border-blue-400"
-                  />
-
                   <div>
                     <label className="mb-2 block text-sm font-bold text-slate-600">Fecha de salida</label>
                     <input
                       type="date"
                       min={hoyStr}
                       value={viaje.fechaSalida}
-                      onChange={(e) => setViaje(prev => ({ ...prev, fechaSalida: e.target.value }))}
+                      onChange={(e) => {
+                        const fechaSalida = e.target.value;
+
+                        setViaje(prev => ({
+                          ...prev,
+                          fechaSalida,
+                          tiempoEstadiaDescripcion: calcularDiasEstadia(
+                            fechaSalida,
+                            prev.fechaRetorno
+                          )
+                        }));
+                      }}
                       className="w-full rounded-2xl border-2 border-slate-100 p-4 font-bold outline-none focus:border-blue-400"
                     />
                   </div>
@@ -1432,9 +1475,38 @@ const onCedulaChange = (
                       type="date"
                       min={viaje.fechaSalida || hoyStr}
                       value={viaje.fechaRetorno}
-                      onChange={(e) => setViaje(prev => ({ ...prev, fechaRetorno: e.target.value, tieneRetorno: true }))}
+                      onChange={(e) => {
+                        const fechaRetorno = e.target.value;
+
+                        setViaje(prev => ({
+                          ...prev,
+                          fechaRetorno,
+                          tieneRetorno: true,
+                          tiempoEstadiaDescripcion: calcularDiasEstadia(
+                            prev.fechaSalida,
+                            fechaRetorno
+                          )
+                        }));
+                      }}
                       className="w-full rounded-2xl border-2 border-slate-100 p-4 font-bold outline-none focus:border-blue-400"
                     />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="mb-2 block text-sm font-bold text-slate-600">
+                      Días de estadía
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={viaje.tiempoEstadiaDescripcion}
+                        readOnly
+                        placeholder="Se calcula automáticamente con las fechas de salida y retorno"
+                        className="w-full cursor-default rounded-2xl border-2 border-slate-100 bg-slate-50 p-4 font-black text-slate-700 outline-none"
+                      />
+                      <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">
+                        Automático
+                      </span>
+                    </div>
                   </div>
 
                   <input

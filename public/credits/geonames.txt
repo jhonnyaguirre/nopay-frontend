@@ -1,0 +1,10 @@
+NoPay Geographic Catalog
+
+Geographic data source: GeoNames
+https://www.geonames.org/
+
+GeoNames data is licensed under Creative Commons Attribution 4.0 (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+NoPay uses a local database copy at runtime. The application does not depend on
+GeoNames web services while a user is completing a legal process.

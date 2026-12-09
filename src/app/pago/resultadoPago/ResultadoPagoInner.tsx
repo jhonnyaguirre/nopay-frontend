@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Header } from "app/resources/Header";
 import { API_BASE_URL } from "config/apiConfig";
+import { getWizardToken } from "lib/seguridad/sessionUtils";
 
 export default function ResultadoPagoInner() {
   const router = useRouter();
@@ -16,6 +17,51 @@ export default function ResultadoPagoInner() {
   const [detalle, setDetalle] = useState("");
   const [loading, setLoading] = useState(true);
   const [pagoExitoso, setPagoExitoso] = useState(false);
+  // NOPAY_SAS_USER_CYCLE_V2_RESULT
+  const [paymentMeta] = useState<any>(() => {
+    if (typeof window === "undefined") return {};
+
+    try {
+      const raw = localStorage.getItem("pago_snapshot");
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const isSasPayment = paymentMeta?.paymentContext === "SAS";
+  const returnUrl =
+    paymentMeta?.returnUrl ||
+    (isSasPayment
+      ? "/Usuario/SasDashboard"
+      : "/Usuario/ServiciosPorUsuario");
+
+  const sasProcessId = Number(
+    paymentMeta?.secuencialProceso || paymentMeta?.servicio || 0
+  );
+
+  const sincronizarSas = async () => {
+    if (!isSasPayment || !sasProcessId) return;
+
+    const token = getWizardToken();
+    if (!token) return;
+
+    try {
+      await fetch(
+        `${API_BASE_URL}/sas/${sasProcessId}/sincronizar-pago`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ source: "resultado-pago" }),
+        }
+      );
+    } catch (e) {
+      console.error("No se pudo sincronizar el estado SAS", e);
+    }
+  };
 
   useEffect(() => {
     if (!resourcePath) return;
@@ -39,6 +85,8 @@ export default function ResultadoPagoInner() {
           setDetalle("Hubo un problema al procesar tu pago.");
           setPagoExitoso(false);
         }
+
+        void sincronizarSas();
       })
       .catch(() => {
         setEstado("Error al verificar el estado del pago");
@@ -118,20 +166,26 @@ export default function ResultadoPagoInner() {
         <div className="flex flex-col sm:flex-row gap-4 mb-8">
           {pagoExitoso && (
             <button
-              onClick={() => router.push("/Usuario/ServiciosPorUsuario")}
+              onClick={() => router.push(returnUrl)}
               className="flex-1 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
             >
               Ver mi compra
             </button>
           )}
           <button
-            onClick={() => router.push("/Usuario/ServiciosPorUsuario")}
+            onClick={() => router.push(returnUrl)}
             className={`flex-1 ${pagoExitoso
                 ? "bg-white border border-gray-300 text-gray-800 hover:bg-gray-50"
                 : "bg-blue-600 hover:bg-blue-700 text-white"
               } px-6 py-3 rounded-lg font-medium transition-colors`}
           >
-            {pagoExitoso ? "Volver al inicio" : "Intentar nuevamente"}
+            {pagoExitoso
+              ? isSasPayment
+                ? "Ver mi proceso SAS"
+                : "Volver al inicio"
+              : isSasPayment
+                ? "Volver a mi SAS y reintentar"
+                : "Intentar nuevamente"}
           </button>
         </div>
 

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import {
+  API_BASE_URL,
   valorRegistroMarcaPhase1,
   valorImpugnacionGl,
   valorPermisoSalida,
@@ -18,6 +19,7 @@ import {
   Bell,
   ShieldCheck,
   Clock3,
+  Building2,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -72,6 +74,18 @@ const SERVICE_ITEMS = [
   },
   {
     id: 4,
+    title: 'Constitución',
+    subtitle: 'de SAS',
+    price: null,
+    description: 'Constituye tu SAS con un diagnóstico guiado que identifica la ruta aplicable y consulta el precio vigente según tu caso.',
+    color: 'from-orange-500 to-rose-500',
+    glow: 'shadow-orange-500/20',
+    icon: Building2,
+    href: '/Servicios/ConstitucionSAS',
+    tags: ['Diagnóstico guiado', 'Precio vigente'],
+  },
+  {
+    id: 5,
     title: 'Nuevos',
     subtitle: 'Servicios',
     price: null,
@@ -117,6 +131,7 @@ const NavButton = ({ onClick, icon: Icon, label }: { onClick: () => void; icon: 
 export default function ServicesPureLightAuto() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(0);
+  const [sasMinPrice, setSasMinPrice] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const x = useMotionValue(0);
@@ -133,6 +148,7 @@ export default function ServicesPureLightAuto() {
 
   const currentService = SERVICE_ITEMS[activeIndex];
   const isSpecial = currentService.special === true;
+  const isSas = currentService.href === '/Servicios/ConstitucionSAS';
 
   const next = useCallback(() => {
     setDirection(1);
@@ -142,6 +158,35 @@ export default function ServicesPureLightAuto() {
   const prev = useCallback(() => {
     setDirection(-1);
     setActiveIndex((prev) => (prev - 1 + SERVICE_ITEMS.length) % SERVICE_ITEMS.length);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const cargarPrecioMinimoSas = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/servicios/sas/precio-minimo`, {
+          cache: 'no-store',
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+        const value = Number(data?.valor);
+
+        if (!cancelled && Number.isFinite(value) && value > 0) {
+          setSasMinPrice(value);
+        }
+      } catch (error) {
+        console.error('No se pudo cargar el precio mínimo de SAS:', error);
+      }
+    };
+
+    void cargarPrecioMinimoSas();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -348,7 +393,11 @@ export default function ServicesPureLightAuto() {
                       <div
                         className={`bg-gradient-to-br ${currentService.color} bg-clip-text text-xl sm:text-2xl font-black text-transparent`}
                       >
-                        ${currentService.price}
+                        {isSas
+                          ? sasMinPrice !== null
+                            ? `$${sasMinPrice.toFixed(2)}`
+                            : 'Consultando'
+                          : `$${currentService.price}`}
                       </div>
                     </>
                   )}

@@ -1,7 +1,7 @@
 // src/app/robots.ts
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 
-const SITE_URL = 'https://nopaylegal.com';
+import { SITE_URL } from '../lib/seo/config';
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -11,7 +11,11 @@ export default function robots(): MetadataRoute.Robots {
         allow: '/',
       },
 
-      // Bots de IA (CLAVE PARA SGE y ChatGPT)
+      // Crawl access does not prove indexing or CDN/WAF access.
+      {
+        userAgent: 'OAI-SearchBot',
+        allow: '/',
+      },
       {
         userAgent: 'GPTBot',
         allow: '/',

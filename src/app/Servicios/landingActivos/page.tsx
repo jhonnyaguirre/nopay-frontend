@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   ArrowRight,
   Plane,
+  Building2,
   Sparkles,
   Fingerprint,
   Globe2,
@@ -202,17 +203,64 @@ function InputBase({
   );
 }
 
+type ServiceAccent = 'pink' | 'blue' | 'violet' | 'indigo';
+
 type ServiceCardProps = {
   title: string;
   description: string;
   icon: React.ReactNode;
   route: string;
   delay: number;
+  accent: ServiceAccent;
+  features: string[];
   isNew?: boolean;
   disabled?: boolean;
 };
 
-
+const serviceAccentMap: Record<
+  ServiceAccent,
+  {
+    icon: string;
+    border: string;
+    soft: string;
+    link: string;
+    glow: string;
+    dot: string;
+  }
+> = {
+  pink: {
+    icon: 'border-pink-200 bg-pink-50 text-pink-600',
+    border: 'group-hover:border-pink-200',
+    soft: 'from-pink-50/80 via-white to-rose-50/40',
+    link: 'group-hover:text-pink-600',
+    glow: 'bg-pink-200/40',
+    dot: 'bg-pink-500',
+  },
+  blue: {
+    icon: 'border-sky-200 bg-sky-50 text-sky-600',
+    border: 'group-hover:border-sky-200',
+    soft: 'from-sky-50/80 via-white to-cyan-50/40',
+    link: 'group-hover:text-sky-600',
+    glow: 'bg-sky-200/40',
+    dot: 'bg-sky-500',
+  },
+  violet: {
+    icon: 'border-violet-200 bg-violet-50 text-violet-600',
+    border: 'group-hover:border-violet-200',
+    soft: 'from-violet-50/80 via-white to-fuchsia-50/40',
+    link: 'group-hover:text-violet-600',
+    glow: 'bg-violet-200/40',
+    dot: 'bg-violet-500',
+  },
+  indigo: {
+    icon: 'border-indigo-200 bg-indigo-50 text-indigo-600',
+    border: 'group-hover:border-indigo-200',
+    soft: 'from-indigo-50/80 via-white to-purple-50/40',
+    link: 'group-hover:text-indigo-600',
+    glow: 'bg-indigo-200/40',
+    dot: 'bg-indigo-500',
+  },
+};
 
 const ServiceCard = ({
   title,
@@ -220,10 +268,13 @@ const ServiceCard = ({
   icon,
   route,
   delay,
+  accent,
+  features,
   isNew,
   disabled = false,
 }: ServiceCardProps) => {
   const router = useRouter();
+  const palette = serviceAccentMap[accent];
 
   const handleClick = () => {
     if (disabled) return;
@@ -231,115 +282,103 @@ const ServiceCard = ({
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 30 }}
+    <motion.button
+      type="button"
+      initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, delay }}
-      whileHover={disabled ? undefined : { y: -6 }}
+      transition={{ duration: 0.5, delay }}
+      whileHover={disabled ? undefined : { y: -5 }}
       onClick={handleClick}
+      disabled={disabled}
       className={cn(
-        'group relative',
-        disabled ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'
+        'group relative min-h-[360px] overflow-hidden rounded-[26px] border border-slate-200 bg-white p-0 text-left shadow-[0_12px_40px_rgba(15,23,42,0.05)] transition-all duration-300',
+        palette.border,
+        disabled
+          ? 'cursor-not-allowed opacity-65'
+          : 'cursor-pointer hover:shadow-[0_20px_55px_rgba(15,23,42,0.10)]'
       )}
     >
-      {/* Borde exterior animado con gradiente (solo en hover) */}
       <div
         className={cn(
-          'absolute -inset-0.5 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-0 blur-xl transition duration-500 group-hover:opacity-40',
-          disabled && 'opacity-0'
+          'absolute -right-16 -top-16 h-40 w-40 rounded-full blur-3xl transition-opacity duration-300',
+          palette.glow,
+          disabled ? 'opacity-20' : 'opacity-50 group-hover:opacity-80'
         )}
       />
 
-      {/* Tarjeta principal con efecto glassmorfismo sutil */}
-      <div
-        className={cn(
-          'relative flex h-full flex-col rounded-2xl border bg-white/90 p-6 backdrop-blur-sm transition-all duration-300',
-          disabled
-            ? 'border-slate-200 shadow-sm'
-            : 'border-slate-200/80 shadow-lg group-hover:border-transparent group-hover:shadow-2xl'
-        )}
-      >
-        {/* Línea de acento superior que se ilumina en hover */}
-        <div className="absolute inset-x-0 top-0 h-0.5 rounded-t-2xl bg-gradient-to-r from-transparent via-slate-300 to-transparent group-hover:via-pink-500 transition-all duration-500" />
+      <div className={cn('absolute inset-0 bg-gradient-to-br opacity-80', palette.soft)} />
 
-        {/* Efecto de brillo sutil en toda la tarjeta al hover */}
-        <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/0 via-white/0 to-pink-500/0 transition duration-500 group-hover:via-white/5 group-hover:to-pink-500/5" />
-
-        {/* Etiqueta "Nuevo" minimalista (si aplica) */}
-        {isNew && !disabled && (
-          <div className="absolute right-5 top-5 z-10">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700 shadow-sm">
-              <Sparkles size={10} />
-              Nuevo
-            </span>
-          </div>
-        )}
-
-        {/* Mensaje de bloqueo por perfil */}
-        {disabled && (
-          <div className="absolute left-5 top-5 z-20 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-500 shadow-sm backdrop-blur-sm">
-            <Lock size={10} />
-            Perfil requerido
-          </div>
-        )}
-
-        {/* Contenedor del icono con degradado moderno y efecto 3D */}
-        <div
-          className={cn(
-            'relative z-10 mb-6 flex h-14 w-14 items-center justify-center rounded-2xl shadow-md transition-all duration-500',
-            disabled
-              ? 'bg-slate-100 text-slate-400'
-              : 'bg-gradient-to-br from-slate-800 to-slate-900 text-white group-hover:scale-110 group-hover:from-pink-600 group-hover:to-indigo-600'
-          )}
-        >
-          {icon}
-          {/* Pequeño brillo en el icono */}
-          <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-        </div>
-
-        {/* Título y descripción */}
-        <div className="relative z-10 flex flex-1 flex-col">
-          <h3 className="mb-2 text-xl font-bold tracking-tight text-slate-900 leading-tight">
-            {title}
-          </h3>
-          <p className="mb-6 text-sm font-normal leading-relaxed text-slate-500">
-            {description}
-          </p>
-
-          {/* Enlace de acción con flecha animada */}
+      <div className="relative flex h-full flex-col p-6">
+        <div className="flex items-start justify-between gap-4">
           <div
             className={cn(
-              'mt-auto flex items-center gap-2 text-sm font-semibold transition-colors',
-              disabled ? 'text-slate-400' : 'text-slate-700 group-hover:text-pink-600'
+              'flex h-12 w-12 items-center justify-center rounded-2xl border shadow-sm',
+              disabled
+                ? 'border-slate-200 bg-slate-100 text-slate-400'
+                : palette.icon
             )}
           >
-            <span className="text-xs uppercase tracking-wider">
-              {disabled ? 'Completa tu perfil' : 'Acceder al servicio'}
-            </span>
-            <ArrowRight
-              size={16}
-              className={cn(
-                'transition-transform duration-300',
-                !disabled && 'group-hover:translate-x-1'
-              )}
-            />
+            {icon}
           </div>
+
+          {isNew && !disabled && (
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.16em] text-emerald-700">
+              Nuevo
+            </span>
+          )}
+
+          {disabled && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">
+              <Lock size={10} />
+              Perfil requerido
+            </span>
+          )}
         </div>
 
-        {/* Detalle de esquina inferior: sello de confianza (aparece en hover) */}
-        {!disabled && (
-          <div className="absolute bottom-4 left-4 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-            <div className="flex items-center gap-1 text-[8px] font-black uppercase tracking-wider text-slate-400">
-              <ShieldCheck size={10} />
-              <span>Plataforma Segura</span>
+        <div className="mt-6">
+          <h3 className="text-[19px] font-black leading-[1.12] tracking-[-0.025em] text-slate-950">
+            {title}
+          </h3>
+          <p className="mt-3 text-sm font-medium leading-6 text-slate-500">
+            {description}
+          </p>
+        </div>
+
+        <div className="mt-5 space-y-2.5">
+          {features.map((feature) => (
+            <div key={feature} className="flex items-start gap-2.5">
+              <span
+                className={cn(
+                  'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full',
+                  disabled ? 'bg-slate-300' : palette.dot
+                )}
+              />
+              <span className="text-xs font-semibold leading-5 text-slate-600">
+                {feature}
+              </span>
             </div>
-          </div>
-        )}
+          ))}
+        </div>
+
+        <div
+          className={cn(
+            'mt-auto flex items-center gap-2 pt-7 text-xs font-black uppercase tracking-[0.13em] text-slate-700 transition-colors',
+            !disabled && palette.link
+          )}
+        >
+          <span>{disabled ? 'Completa tu perfil' : 'Acceder al servicio'}</span>
+          <ArrowRight
+            size={15}
+            className={cn(
+              'transition-transform duration-300',
+              !disabled && 'group-hover:translate-x-1'
+            )}
+          />
+        </div>
       </div>
-    </motion.div>
+    </motion.button>
   );
 };
-
 
 
 type UsuarioResponse = {
@@ -981,9 +1020,11 @@ const rawIdentity = (wizardData?.cedula || '').trim();
       <AnimatePresence>
         {fetchingUserData && <GlobalLoader message="Recuperando tus datos personales..." />}
       </AnimatePresence>
+
       <AnimatePresence>
         {savingProfile && <GlobalLoader message="Guardando tu perfil y habilitando tus servicios..." />}
       </AnimatePresence>
+
       <AnimatePresence>
         {showNotification && (
           <Notification
@@ -995,516 +1036,602 @@ const rawIdentity = (wizardData?.cedula || '').trim();
       </AnimatePresence>
 
       <div className="text-[13px] sm:text-[14px]">
-        <main className="min-h-screen bg-[#FBFBFE] text-slate-900">
+        <main className="min-h-screen bg-[#FBFBFE] text-slate-950">
           <Header />
 
-          <section className="relative overflow-hidden px-5 pt-20 pb-8 lg:pt-28 lg:pb-12 text-center">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 h-full w-full max-w-7xl opacity-40">
-              <div className="absolute top-20 left-10 h-72 w-72 rounded-full bg-pink-200/50 blur-[120px]" />
-              <div className="absolute bottom-0 right-10 h-72 w-72 rounded-full bg-indigo-200/50 blur-[120px]" />
-            </div>
+          <section className="relative overflow-hidden border-b border-slate-100">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(236,72,153,0.10),transparent_30%),radial-gradient(circle_at_68%_70%,rgba(127,29,29,0.06),transparent_32%),radial-gradient(circle_at_92%_65%,rgba(245,158,11,0.08),transparent_28%)]" />
 
-            <div className="relative z-10 mx-auto max-w-7xl">
-              <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
-                <Badge>NoPay Legal Ecosystem</Badge>
+            <div className="relative mx-auto grid max-w-7xl gap-10 px-5 pb-12 pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-6 lg:pb-16 lg:pt-24">
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+              >
+                <Badge>Plataforma legal</Badge>
+
+                <p className="mt-6 text-xs font-black uppercase tracking-[0.24em] text-slate-400">
+                  {profileReady ? 'Servicios habilitados' : 'Configuración de cuenta'}
+                </p>
+
+                <h1 className="mt-3 max-w-3xl text-[2.55rem] font-black leading-[0.98] tracking-[-0.055em] text-slate-950 sm:text-[3.4rem] lg:text-[4.25rem]">
+                  {userData.nombres?.trim()
+                    ? `Hola, ${userData.nombres.trim().split(/\s+/)[0]}.`
+                    : 'Bienvenido a NoPay.'}
+                  <span className="mt-2 block bg-gradient-to-r from-[#7F1D1D] via-[#EC4899] to-[#F59E0B] bg-clip-text text-transparent">
+                    ¿Qué necesitas resolver hoy?
+                  </span>
+                </h1>
+
+                <p className="mt-5 max-w-2xl text-base font-medium leading-7 text-slate-500 sm:text-lg">
+                  Accede a tus servicios legales, continúa tus procesos y mantén tu perfil
+                  preparado desde un solo lugar.
+                </p>
+
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <div
+                    className={cn(
+                      'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[10px] font-black uppercase tracking-[0.15em]',
+                      profileReady
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                        : 'border-amber-200 bg-amber-50 text-amber-700'
+                    )}
+                  >
+                    {profileReady ? <Check size={13} /> : <Lock size={13} />}
+                    {profileReady ? 'Perfil verificado' : 'Perfil pendiente'}
+                  </div>
+
+                  {profileReady ? (
+                    <button
+                      type="button"
+                      onClick={abrirEdicionPerfil}
+                      className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
+                    >
+                      <User size={13} />
+                      Editar perfil
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowProfileDetails(true)}
+                      className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
+                    >
+                      Completar perfil
+                      <ArrowRight size={13} />
+                    </button>
+                  )}
+                </div>
               </motion.div>
 
-              <motion.h1
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="mt-8 text-4xl font-black leading-[1.1] tracking-tighter text-slate-900 sm:text-6xl lg:text-7xl"
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="relative hidden min-h-[390px] lg:block"
               >
-                Bienvenido a <br />
-                <span className="bg-gradient-to-r from-pink-600 via-rose-500 to-indigo-600 bg-clip-text text-transparent italic">
-                  tu Centro de Soluciones.
-                </span>
-              </motion.h1>
+                <div className="absolute inset-6 rounded-[40px] bg-gradient-to-br from-pink-100 via-white to-amber-50 blur-sm" />
+                <div className="absolute right-8 top-10 h-44 w-44 rounded-full bg-pink-200/60 blur-3xl" />
+                <div className="absolute bottom-8 left-12 h-44 w-44 rounded-full bg-indigo-200/50 blur-3xl" />
 
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.4 }}
-                className="mx-auto mt-5 max-w-2xl text-base font-medium leading-relaxed text-slate-600 sm:text-lg"
-              >
-                Primero validamos tu perfil de forma segura. Después podrás acceder a
-                todos los servicios legales activos de NoPay.
-              </motion.p>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="relative w-[92%] rounded-[32px] border border-white/80 bg-white/80 p-6 shadow-[0_30px_90px_rgba(15,23,42,0.12)] backdrop-blur-xl">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                      <div>
+                        <p className="text-[9px] font-black uppercase tracking-[0.2em] text-pink-600">
+                          NoPay
+                        </p>
+                        <p className="mt-1 text-lg font-black tracking-tight text-slate-950">
+                          Tu centro legal digital
+                        </p>
+                      </div>
+                      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-orange-400 text-white shadow-md">
+                        <Zap size={19} />
+                      </div>
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-2 gap-3">
+                      {[
+                        { icon: <Gavel size={18} />, label: 'Multas', tone: 'bg-pink-50 text-pink-600 border-pink-100' },
+                        { icon: <Plane size={18} />, label: 'Permisos', tone: 'bg-sky-50 text-sky-600 border-sky-100' },
+                        { icon: <BadgeCheck size={18} />, label: 'Marcas', tone: 'bg-violet-50 text-violet-600 border-violet-100' },
+                        { icon: <Building2 size={18} />, label: 'SAS', tone: 'bg-indigo-50 text-indigo-600 border-indigo-100' },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className={cn(
+                            'flex items-center gap-3 rounded-2xl border p-4',
+                            item.tone
+                          )}
+                        >
+                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 shadow-sm">
+                            {item.icon}
+                          </div>
+                          <span className="text-xs font-black uppercase tracking-[0.08em]">
+                            {item.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm">
+                          <ShieldCheck size={19} />
+                        </div>
+                        <div>
+                          <p className="text-xs font-black text-slate-900">
+                            Tus servicios en un solo lugar
+                          </p>
+                          <p className="mt-1 text-[11px] font-medium leading-5 text-slate-500">
+                            Perfil, trámites y seguimiento desde tu cuenta NoPay.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
             </div>
           </section>
 
-          <section className="relative z-10 mx-auto max-w-7xl px-5 pb-10">
+          <section className="relative z-10 mx-auto max-w-7xl px-5 py-8 lg:px-6">
             <motion.div
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              className="overflow-hidden rounded-3xl border border-slate-200 bg-white/90 shadow-xl backdrop-blur-xl"
+              className={cn(
+                'overflow-hidden rounded-[26px] border bg-white shadow-[0_12px_40px_rgba(15,23,42,0.05)]',
+                profileReady ? 'border-emerald-100' : 'border-amber-100'
+              )}
             >
-              <div className="relative">
-                <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-pink-500 via-rose-500 to-indigo-600" />
-
-                <div className="p-6 sm:p-8">
-                  <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-pink-600 to-indigo-600 text-white shadow-md">
-                        <ShieldCheck className="h-7 w-7" />
-                      </div>
-
-                      <div>
-                        <p className="text-[10px] font-black uppercase tracking-[0.22em] text-pink-600">
-                          Validación de perfil
-                        </p>
-                        <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900">
-                          {profileReady && nombreCompleto
-                            ? `Hola, ${nombreCompleto}`
-                            : 'Completa tus datos personales'}
-                        </h2>
-                        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                          {profileReady
-                            ? 'Tu perfil ya está listo. Tus servicios se encuentran habilitados y puedes continuar.'
-                            : 'Necesitamos validar o completar tus datos una sola vez para habilitar de forma segura los servicios legales.'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                      <div
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.16em]',
-                          profileReady
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                            : 'border-amber-200 bg-amber-50 text-amber-700'
-                        )}
-                      >
-                        {profileReady ? <Check size={12} /> : <Lock size={12} />}
-                        {profileReady ? 'Perfil activo' : 'Pendiente de completar'}
-                      </div>
-
-                      {!profileReady && (
-                        <button
-                          type="button"
-                          onClick={() => setShowProfileDetails((prev) => !prev)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
-                        >
-                          {showProfileDetails ? 'Ocultar detalle' : 'Ver detalle'}
-                          {showProfileDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                        </button>
-                      )}
-
-                      {profileReady && (
-                        <button
-                          type="button"
-                          onClick={abrirEdicionPerfil}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-md transition hover:translate-y-[-1px] hover:shadow-lg"
-                        >
-                          Editar perfil
-                        </button>
-                      )}
-                    </div>
+              <div className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex items-start gap-4">
+                  <div
+                    className={cn(
+                      'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border',
+                      profileReady
+                        ? 'border-emerald-100 bg-emerald-50 text-emerald-600'
+                        : 'border-amber-100 bg-amber-50 text-amber-600'
+                    )}
+                  >
+                    {profileReady ? <ShieldCheck size={21} /> : <User size={21} />}
                   </div>
 
-                  {!showProfileDetails && profileReady && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="mt-6 grid gap-3 sm:grid-cols-3"
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-lg font-black tracking-tight text-slate-950">
+                        {profileReady ? 'Perfil verificado' : 'Completa tu perfil'}
+                      </h2>
+                      <span
+                        className={cn(
+                          'rounded-full px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.13em]',
+                          profileReady
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-amber-50 text-amber-700'
+                        )}
+                      >
+                        {profileReady ? 'Servicios habilitados' : 'Acceso limitado'}
+                      </span>
+                    </div>
+
+                    <p className="mt-1 text-sm font-medium leading-6 text-slate-500">
+                      {profileReady
+                        ? `${nombreCompleto || 'Usuario'} · ${cedula || 'Identificación validada'}`
+                        : 'Valida tus datos una sola vez para habilitar los servicios legales de tu cuenta.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {profileReady && !showProfileDetails && (
+                    <button
+                      type="button"
+                      onClick={abrirEdicionPerfil}
+                      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-700 transition hover:bg-slate-50"
                     >
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
-                          Nombre
-                        </p>
-                        <p className="mt-1 text-base font-bold text-slate-900">
-                          {nombreCompleto || 'Usuario'}
-                        </p>
-                      </div>
-
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
-                          Identificación
-                        </p>
-                        <p className="mt-1 text-base font-bold text-slate-900">
-                          {cedula || '-'}
-                        </p>
-                      </div>
-
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
-                          Estado
-                        </p>
-                        <p className="mt-1 text-base font-bold text-emerald-700">
-                          Servicios habilitados
-                        </p>
-                      </div>
-                    </motion.div>
+                      <User size={14} />
+                      Editar perfil
+                    </button>
                   )}
 
-                  <AnimatePresence initial={false}>
-                    {showProfileDetails && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 14 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6"
-                      >
-                        <div className="mb-5 flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-pink-600 shadow-sm">
-                            <User className="h-5 w-5" />
-                          </div>
-                          <div>
-                            <h3 className="text-lg font-black text-slate-900">
-                              Perfil personal
-                            </h3>
-                            <p className="text-xs text-slate-600">
-                              Ingresa tu cédula para recuperar tus datos o completa tu perfil para habilitar los servicios.
-                            </p>
-                          </div>
-                        </div>
+                  {!profileReady && (
+                    <button
+                      type="button"
+                      onClick={() => setShowProfileDetails((prev) => !prev)}
+                      className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-black text-white transition hover:-translate-y-0.5"
+                    >
+                      {showProfileDetails ? 'Ocultar formulario' : 'Completar perfil'}
+                      {showProfileDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    </button>
+                  )}
+                </div>
+              </div>
 
-                        <div className="grid grid-cols-1 gap-5">
-                          <Field
-                            label="Cédula"
-                            hint="Ingresa tu número de identificación ecuatoriano de 10 dígitos."
-                            error={
-                              cedula.length === 10 && !cedulaValida
-                                ? 'La cédula no es válida. Verifica los dígitos.'
-                                : errorMsg
-                            }
-                          >
-                            <div className="flex flex-col gap-2 sm:flex-row">
-                              <div className="flex-1">
-                                <InputBase
-                                  type="text"
-                                  value={cedula}
-                                  onChange={(e) => {
-                                    const value = e.target.value.replace(/\D/g, '').slice(0, 10);
-                                    setCedula(value);
-                                    setErrorMsg(null);
-                                    if (profileReady) setProfileReady(false);
-                                  }}
-                                  placeholder="Ej: 1712345678"
-                                  maxLength={10}
-                                  disabled={cedulaBloqueada}
-                                  icon={<CreditCard className="h-3.5 w-3.5" />}
-                                  right={
-                                    cedula.length === 10 ? (
-                                      cedulaValida ? (
-                                        <Check className="h-4 w-4 text-emerald-600" />
-                                      ) : (
-                                        <AlertCircle className="h-4 w-4 text-red-500" />
-                                      )
-                                    ) : null
-                                  }
-                                />
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={buscarUsuarioPorCedula}
-                                disabled={!cedulaValida || fetchingUserData}
-                                className={cn(
-                                  'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold shadow-md transition',
-                                  cedulaValida && !fetchingUserData
-                                    ? 'bg-gradient-to-r from-pink-600 to-indigo-600 text-white hover:translate-y-[-1px] hover:shadow-lg'
-                                    : 'cursor-not-allowed bg-slate-200 text-slate-400'
-                                )}
-                              >
-                                {fetchingUserData ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                  <>
-                                    Recuperar datos
-                                    <ArrowRight className="h-3.5 w-3.5" />
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          </Field>
-
-                          <div className="flex w-fit items-center gap-1.5 rounded-full border border-pink-100 bg-pink-50 px-3 py-1.5 text-xs text-pink-700">
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            <span className="font-semibold text-[11px]">
-                              Tus datos se usan únicamente para habilitar y proteger tus trámites legales.
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                            <Field label="Nombres" required>
+              <AnimatePresence initial={false}>
+                {showProfileDetails && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="overflow-hidden border-t border-slate-100"
+                  >
+                    <div className="bg-slate-50/60 p-5 sm:p-6">
+                      <div className="grid grid-cols-1 gap-5">
+                        <Field
+                          label="Cédula"
+                          hint="Ingresa tu número de identificación ecuatoriano de 10 dígitos."
+                          error={
+                            cedula.length === 10 && !cedulaValida
+                              ? 'La cédula no es válida. Verifica los dígitos.'
+                              : errorMsg
+                          }
+                        >
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <div className="flex-1">
                               <InputBase
                                 type="text"
-                                value={userData.nombres}
-                                onChange={(e) =>
-                                  setUserData((prev) => ({ ...prev, nombres: e.target.value }))
-                                }
-                                placeholder="Ej: Juan Carlos"
-                                icon={<User className="h-3.5 w-3.5" />}
-                                disabled={cedulaBloqueada && profileReady}
+                                value={cedula}
+                                onChange={(e) => {
+                                  const value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                                  setCedula(value);
+                                  setErrorMsg(null);
+                                  if (profileReady) setProfileReady(false);
+                                }}
+                                placeholder="Ej: 1712345678"
+                                maxLength={10}
+                                disabled={cedulaBloqueada}
+                                icon={<CreditCard className="h-3.5 w-3.5" />}
                                 right={
-                                  userData.nombres ? (
-                                    <Check className="h-4 w-4 text-emerald-600" />
-                                  ) : null
-                                }
-                              />
-                            </Field>
-
-                            <Field label="Apellidos" required>
-                              <InputBase
-                                type="text"
-                                value={userData.apellidos}
-                                onChange={(e) =>
-                                  setUserData((prev) => ({ ...prev, apellidos: e.target.value }))
-                                }
-                                placeholder="Ej: Pérez Gómez"
-                                icon={<User className="h-3.5 w-3.5" />}
-                                disabled={cedulaBloqueada && profileReady}
-                                right={
-                                  userData.apellidos ? (
-                                    <Check className="h-4 w-4 text-emerald-600" />
-                                  ) : null
-                                }
-                              />
-                            </Field>
-
-                            <Field label="Fecha de nacimiento">
-                              <InputBase
-                                type="date"
-                                value={
-                                  userData.fechaNacimiento
-                                    ? formatDateToInput(userData.fechaNacimiento)
-                                    : ''
-                                }
-                                onChange={(e) =>
-                                  setUserData((prev) => ({
-                                    ...prev,
-                                    fechaNacimiento: e.target.value
-                                      ? new Date(`${e.target.value}T00:00:00`)
-                                      : null,
-                                  }))
-                                }
-                                icon={<CalendarDays className="h-3.5 w-3.5" />}
-                                right={
-                                  userData.fechaNacimiento ? (
-                                    <Check className="h-4 w-4 text-emerald-600" />
-                                  ) : null
-                                }
-                              />
-                            </Field>
-
-                            <Field label="Teléfono" required>
-                              <InputBase
-                                type="tel"
-                                value={userData.telefono}
-                                onChange={(e) =>
-                                  setUserData((prev) => ({
-                                    ...prev,
-                                    telefono: e.target.value.replace(/[^\d+]/g, '').slice(0, 15),
-                                  }))
-                                }
-                                placeholder="Ej: 0987654321"
-                                icon={<Phone className="h-3.5 w-3.5" />}
-                                right={
-                                  userData.telefono ? (
-                                    <Check className="h-4 w-4 text-emerald-600" />
-                                  ) : null
-                                }
-                              />
-                            </Field>
-
-                            <div className="md:col-span-2">
-                              <Field
-                                label="Correo electrónico"
-                                required
-                                hint="Este correo se toma desde tu sesión actual."
-                              >
-                                <InputBase
-                                  type="email"
-                                  value={userData.email || sessionEmail}
-                                  readOnly
-                                  disabled
-                                  icon={<Mail className="h-3.5 w-3.5" />}
-                                  right={
-                                    userData.email || sessionEmail ? (
+                                  cedula.length === 10 ? (
+                                    cedulaValida ? (
                                       <Check className="h-4 w-4 text-emerald-600" />
-                                    ) : null
-                                  }
-                                />
-                              </Field>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="text-xs text-slate-500">
-                              {profileReady ? (
-                                <span className="font-semibold text-emerald-700">
-                                  Perfil listo. Tus servicios ya están habilitados.
-                                </span>
-                              ) : (
-                                <span>
-                                  <span className="font-semibold text-amber-700">Campos obligatorios:</span> Nombres, Apellidos, Teléfono.
-                                  Una vez guardados, las tarjetas de servicios se activarán automáticamente.
-                                </span>
-                              )}
+                                    ) : (
+                                      <AlertCircle className="h-4 w-4 text-red-500" />
+                                    )
+                                  ) : null
+                                }
+                              />
                             </div>
 
                             <button
                               type="button"
-                              onClick={guardarPerfil}
-                              disabled={
-                                savingProfile ||
-                                !cedulaValida ||
-                                !userData.nombres.trim() ||
-                                !userData.apellidos.trim() ||
-                                !userData.telefono.trim() ||
-                                !(userData.email || sessionEmail)
-                              }
+                              onClick={buscarUsuarioPorCedula}
+                              disabled={!cedulaValida || fetchingUserData}
                               className={cn(
-                                'inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold shadow-md transition',
-                                !savingProfile &&
-                                  cedulaValida &&
-                                  !!userData.nombres.trim() &&
-                                  !!userData.apellidos.trim() &&
-                                  !!userData.telefono.trim() &&
-                                  !!(userData.email || sessionEmail)
-                                  ? 'bg-gradient-to-r from-pink-600 to-indigo-600 text-white hover:translate-y-[-1px] hover:shadow-lg'
+                                'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black shadow-sm transition',
+                                cedulaValida && !fetchingUserData
+                                  ? 'bg-slate-950 text-white hover:-translate-y-0.5 hover:shadow-md'
                                   : 'cursor-not-allowed bg-slate-200 text-slate-400'
                               )}
                             >
-                              {savingProfile ? (
-                                <>
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                  Guardando...
-                                </>
+                              {fetchingUserData ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
                               ) : (
                                 <>
-                                  Guardar y habilitar servicios
+                                  Recuperar datos
                                   <ArrowRight className="h-3.5 w-3.5" />
                                 </>
                               )}
                             </button>
                           </div>
+                        </Field>
+
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                          <Field label="Nombres" required>
+                            <InputBase
+                              type="text"
+                              value={userData.nombres}
+                              onChange={(e) =>
+                                setUserData((prev) => ({ ...prev, nombres: e.target.value }))
+                              }
+                              placeholder="Ej: Juan Carlos"
+                              icon={<User className="h-3.5 w-3.5" />}
+                              disabled={cedulaBloqueada && profileReady}
+                            />
+                          </Field>
+
+                          <Field label="Apellidos" required>
+                            <InputBase
+                              type="text"
+                              value={userData.apellidos}
+                              onChange={(e) =>
+                                setUserData((prev) => ({ ...prev, apellidos: e.target.value }))
+                              }
+                              placeholder="Ej: Pérez Gómez"
+                              icon={<User className="h-3.5 w-3.5" />}
+                              disabled={cedulaBloqueada && profileReady}
+                            />
+                          </Field>
+
+                          <Field label="Fecha de nacimiento">
+                            <InputBase
+                              type="date"
+                              value={
+                                userData.fechaNacimiento
+                                  ? formatDateToInput(userData.fechaNacimiento)
+                                  : ''
+                              }
+                              onChange={(e) =>
+                                setUserData((prev) => ({
+                                  ...prev,
+                                  fechaNacimiento: e.target.value
+                                    ? new Date(`${e.target.value}T00:00:00`)
+                                    : null,
+                                }))
+                              }
+                              icon={<CalendarDays className="h-3.5 w-3.5" />}
+                            />
+                          </Field>
+
+                          <Field label="Teléfono" required>
+                            <InputBase
+                              type="tel"
+                              value={userData.telefono}
+                              onChange={(e) =>
+                                setUserData((prev) => ({
+                                  ...prev,
+                                  telefono: e.target.value.replace(/[^\d+]/g, '').slice(0, 15),
+                                }))
+                              }
+                              placeholder="Ej: 0987654321"
+                              icon={<Phone className="h-3.5 w-3.5" />}
+                            />
+                          </Field>
+
+                          <div className="md:col-span-2">
+                            <Field
+                              label="Correo electrónico"
+                              required
+                              hint="Este correo se toma desde tu sesión actual."
+                            >
+                              <InputBase
+                                type="email"
+                                value={userData.email || sessionEmail}
+                                readOnly
+                                disabled
+                                icon={<Mail className="h-3.5 w-3.5" />}
+                              />
+                            </Field>
+                          </div>
                         </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
+
+                        <div className="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                          <p className="max-w-2xl text-xs font-medium leading-5 text-slate-500">
+                            Tus datos permiten identificar correctamente al titular de los trámites
+                            y habilitar los servicios disponibles en tu cuenta.
+                          </p>
+
+                          <button
+                            type="button"
+                            onClick={guardarPerfil}
+                            disabled={
+                              savingProfile ||
+                              !cedulaValida ||
+                              !userData.nombres.trim() ||
+                              !userData.apellidos.trim() ||
+                              !userData.telefono.trim() ||
+                              !(userData.email || sessionEmail)
+                            }
+                            className={cn(
+                              'inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black shadow-md transition',
+                              !savingProfile &&
+                                cedulaValida &&
+                                !!userData.nombres.trim() &&
+                                !!userData.apellidos.trim() &&
+                                !!userData.telefono.trim() &&
+                                !!(userData.email || sessionEmail)
+                                ? 'bg-gradient-to-r from-[#7F1D1D] via-[#EC4899] to-[#F59E0B] text-white hover:-translate-y-0.5 hover:shadow-lg'
+                                : 'cursor-not-allowed bg-slate-200 text-slate-400'
+                            )}
+                          >
+                            {savingProfile ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                Guardando...
+                              </>
+                            ) : (
+                              <>
+                                Guardar y habilitar servicios
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </motion.div>
           </section>
 
-          <section className="relative z-10 mx-auto max-w-7xl px-5 pb-24">
-            <div className="mb-8 flex flex-col items-center justify-between gap-5 border-b border-slate-100 pb-8 lg:flex-row">
+          <section className="mx-auto max-w-7xl px-5 pb-10 pt-4 lg:px-6 lg:pb-14">
+            <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 className="text-2xl font-black tracking-tight text-slate-900">
-                  Servicios Activos
+                <p className="text-[10px] font-black uppercase tracking-[0.24em] text-pink-600">
+                  Soluciones para tu día a día
+                </p>
+                <h2 className="mt-2 text-[2rem] font-black tracking-[-0.045em] text-slate-950 sm:text-[2.35rem]">
+                  Servicios legales disponibles
                 </h2>
-                <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                  {profileReady
-                    ? 'Haz clic en una tarjeta para iniciar'
-                    : 'Completa tu perfil para habilitar el acceso'}
+                <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-slate-500">
+                  Elige el servicio que necesitas y continúa con el flujo correspondiente desde tu cuenta.
                 </p>
               </div>
 
-              <div className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm sm:flex">
-                {profileReady ? (
-                  <>
-                    <Zap size={14} className="text-amber-500" />
-                    <span className="text-[10px] font-black uppercase tracking-tighter">
-                      Procesamiento Prioritario Activo
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Lock size={14} className="text-slate-500" />
-                    <span className="text-[10px] font-black uppercase tracking-tighter text-slate-500">
-                      Servicios bloqueados hasta validar perfil
-                    </span>
-                  </>
+              <div
+                className={cn(
+                  'inline-flex w-fit items-center gap-2 rounded-full border px-3 py-2 text-[9px] font-black uppercase tracking-[0.14em]',
+                  profileReady
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    : 'border-slate-200 bg-white text-slate-500'
                 )}
+              >
+                {profileReady ? <Check size={12} /> : <Lock size={12} />}
+                {profileReady ? 'Listos para iniciar' : 'Requiere perfil completo'}
               </div>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
               <ServiceCard
-                title="Permiso de Salida del País de Menores"
-                description="Gestiona la autorización notarial para el viaje de menores al exterior de forma digital. Validado con normativa 2026."
-                icon={<Plane size={26} />}
-                route="/Servicios/PermisoSalida/PermisosSalidaDashboard"
-                delay={0.1}
-                isNew={true}
+                title="Impugnación de Multas de Tránsito"
+                description="Gestiona tu proceso de impugnación y da seguimiento a la información de tu caso."
+                icon={<Gavel size={23} />}
+                route="/Usuario/ServiciosPorUsuario"
+                delay={0.05}
+                accent="pink"
+                features={[
+                  'Revisión de información del caso',
+                  'Generación de documentación',
+                  'Seguimiento del proceso',
+                ]}
                 disabled={!profileReady}
               />
 
               <ServiceCard
-                title="Apelación de Multas de Tránsito"
-                description="Impugna fotomultas y citaciones injustas mediante nuestro motor de análisis legal automatizado. Alta tasa de éxito."
-                icon={<Gavel size={26} />}
-                route="/Usuario/ServiciosPorUsuario"
-                delay={0.2}
-                isNew={true}
+                title="Permiso de Salida del País de Menores"
+                description="Gestiona la información y documentación necesaria para el permiso de viaje de menores."
+                icon={<Plane size={23} />}
+                route="/Servicios/PermisoSalida/PermisosSalidaDashboard"
+                delay={0.1}
+                accent="blue"
+                features={[
+                  'Datos de menores y otorgantes',
+                  'Información del viaje',
+                  'Seguimiento del trámite',
+                ]}
                 disabled={!profileReady}
               />
 
               <ServiceCard
                 title="Registro de Marcas"
-                description="Protege tu marca, logo o nombre comercial. Registro nacional ante el SENADI con respaldo legal y seguimiento digital."
-                icon={<BadgeCheck size={26} />}
+                description="Organiza y da seguimiento a tu proceso de registro de marca desde NoPay."
+                icon={<BadgeCheck size={23} />}
                 route="/Servicios/Marcas/MarcasDashboard"
-                delay={0.3}
-                isNew={true}
+                delay={0.15}
+                accent="violet"
+                features={[
+                  'Información de la marca',
+                  'Documentación del proceso',
+                  'Seguimiento digital',
+                ]}
+                disabled={!profileReady}
+              />
+
+              <ServiceCard
+                title="Constitución de Compañías SAS"
+                description="Crea y administra el expediente de constitución de tu SAS desde un solo flujo."
+                icon={<Building2 size={23} />}
+                route="/Usuario/SasDashboard"
+                delay={0.2}
+                accent="indigo"
+                features={[
+                  'Diagnóstico del caso',
+                  'Expediente de constitución',
+                  'Seguimiento del proceso',
+                ]}
+                isNew
                 disabled={!profileReady}
               />
             </div>
 
             {!profileReady && (
               <motion.div
-                initial={{ opacity: 0, y: 14 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-8 rounded-2xl border border-amber-200 bg-amber-50/80 p-5 shadow-sm"
+                className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4"
               >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-white text-amber-600">
-                    <Lock className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-black text-slate-900">
-                      Antes de continuar
-                    </h3>
-                    <p className="mt-1 text-xs leading-6 text-slate-700">
-                      Para proteger tus trámites, NoPay habilita los servicios solo cuando el perfil del usuario ha sido validado o guardado correctamente.
-                      Completa todos los campos obligatorios (Nombres, Apellidos, Teléfono) y haz clic en “Guardar y habilitar servicios”.
-                    </p>
-                  </div>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-amber-600 shadow-sm">
+                  <Lock size={17} />
+                </div>
+                <div>
+                  <p className="text-sm font-black text-slate-900">
+                    Completa tu perfil para comenzar
+                  </p>
+                  <p className="mt-1 text-xs font-medium leading-5 text-slate-600">
+                    Los servicios permanecen bloqueados hasta que los datos obligatorios de tu perfil estén completos.
+                  </p>
                 </div>
               </motion.div>
             )}
+          </section>
 
-            <div className="mt-16 grid grid-cols-1 gap-6 rounded-3xl border border-slate-200 bg-white/50 p-8 backdrop-blur-xl sm:grid-cols-3">
-              <div className="flex flex-col items-center text-center">
-                <ShieldCheck className="mb-3 text-pink-600" size={26} />
-                <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-900">
-                  Seguridad 256-bit
-                </h4>
-                <p className="mt-1 text-xs font-medium text-slate-500">
-                  Tus datos legales están protegidos por encriptación de grado bancario.
-                </p>
+          <section className="mx-auto max-w-7xl px-5 pb-10 lg:px-6">
+            <div className="relative overflow-hidden rounded-[30px] border border-slate-200 bg-slate-950 px-6 py-7 shadow-[0_18px_55px_rgba(15,23,42,0.12)] sm:px-8">
+              <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-pink-500/30 blur-3xl" />
+              <div className="absolute bottom-0 left-1/2 h-40 w-72 -translate-x-1/2 rounded-full bg-indigo-500/30 blur-3xl" />
+
+              <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-violet-600 text-white shadow-lg">
+                    <Sparkles size={22} />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-pink-300">
+                        NoPay AI
+                      </p>
+                      <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.12em] text-emerald-300">
+                        Disponible
+                      </span>
+                    </div>
+                    <h3 className="mt-2 text-xl font-black tracking-tight text-white sm:text-2xl">
+                      Resuelve tus dudas legales al instante
+                    </h3>
+                    <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-slate-300">
+                      Usa el asistente disponible en esta pantalla para orientarte antes de iniciar o continuar un trámite.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur">
+                  <p className="text-[9px] font-black uppercase tracking-[0.15em] text-slate-400">
+                    Acceso
+                  </p>
+                  <p className="mt-1 text-xs font-bold text-white">
+                    Botón de asistente NoPay en pantalla
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="mx-auto max-w-7xl px-5 pb-16 lg:px-6">
+            <div className="grid overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-[0_10px_35px_rgba(15,23,42,0.04)] sm:grid-cols-3">
+              <div className="flex items-start gap-3 border-b border-slate-100 p-5 sm:border-b-0 sm:border-r">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pink-50 text-pink-600">
+                  <ShieldCheck size={18} />
+                </div>
+                <div>
+                  <p className="text-xs font-black text-slate-900">Protección de datos</p>
+                  <p className="mt-1 text-[11px] font-medium leading-5 text-slate-500">
+                    Tu información se utiliza dentro de los flujos de tus servicios.
+                  </p>
+                </div>
               </div>
 
-              <div className="flex flex-col items-center text-center">
-                <Fingerprint className="mb-3 text-indigo-600" size={26} />
-                <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-900">
-                  Firma Electrónica
-                </h4>
-                <p className="mt-1 text-xs font-medium text-slate-500">
-                  Integración nativa con firmas electrónicas certificadas.
-                </p>
+              <div className="flex items-start gap-3 border-b border-slate-100 p-5 sm:border-b-0 sm:border-r">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                  <Zap size={18} />
+                </div>
+                <div>
+                  <p className="text-xs font-black text-slate-900">Proceso digital</p>
+                  <p className="mt-1 text-[11px] font-medium leading-5 text-slate-500">
+                    Inicia y continúa tus trámites desde tu cuenta NoPay.
+                  </p>
+                </div>
               </div>
 
-              <div className="flex flex-col items-center text-center">
-                <Globe2 className="mb-3 text-emerald-600" size={26} />
-                <h4 className="text-[9px] font-black uppercase tracking-widest text-slate-900">
-                  Validez Nacional
-                </h4>
-                <p className="mt-1 text-xs font-medium text-slate-500">
-                  Documentos aceptados en aeropuertos y entidades de control.
-                </p>
+              <div className="flex items-start gap-3 p-5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <BadgeCheck size={18} />
+                </div>
+                <div>
+                  <p className="text-xs font-black text-slate-900">Seguimiento del trámite</p>
+                  <p className="mt-1 text-[11px] font-medium leading-5 text-slate-500">
+                    Consulta el estado y continúa las acciones disponibles en cada servicio.
+                  </p>
+                </div>
               </div>
             </div>
           </section>

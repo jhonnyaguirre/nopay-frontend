@@ -1326,7 +1326,47 @@ export default function ServiciosDashboard() {
               )}
             </motion.div>
           </div>
-        </main>
+        
+      {/* NOPAY_SAS_V5_DASH_LINK */}
+      <section className="mx-auto mb-10 max-w-7xl px-6">
+        <a
+          href="/Usuario/SasDashboard"
+          className="block rounded-3xl border border-slate-200 bg-white p-5 text-sm font-black text-slate-800 shadow-sm hover:shadow-md"
+        >
+          Ver mis procesos de Constitución SAS →
+        </a>
+      </section>
+
+      {/* NOPAY_SAS_V6_DASH_LINK */}
+      <section className="mx-auto mb-10 max-w-7xl px-6">
+        <a
+          href="/Usuario/SasDashboard"
+          className="block rounded-3xl border border-slate-200 bg-white p-5 text-sm font-black text-slate-800 shadow-sm hover:shadow-md"
+        >
+          Ver mis procesos de Constitución SAS →
+        </a>
+      </section>
+
+      {/* NOPAY_SAS_V7_DASH_LINK */}
+      <section className="mx-auto mb-10 max-w-7xl px-6">
+        <a
+          href="/Usuario/SasDashboard"
+          className="block rounded-3xl border border-slate-200 bg-white p-5 text-sm font-black text-slate-800 shadow-sm hover:shadow-md"
+        >
+          Ver mis procesos de Constitución SAS →
+        </a>
+      </section>
+
+      {/* NOPAY_SAS_V8_DASH_LINK */}
+      <section className="mx-auto mb-10 max-w-7xl px-6">
+        <a
+          href="/Usuario/SasDashboard"
+          className="block rounded-3xl border border-slate-200 bg-white p-5 text-sm font-black text-slate-800 shadow-sm hover:shadow-md"
+        >
+          Ver mis procesos de Constitución SAS →
+        </a>
+      </section>
+</main>
 
         <footer className="w-full">
           <Footer />
