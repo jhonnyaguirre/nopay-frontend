@@ -801,7 +801,7 @@ export default function ConstitucionSASPage() {
                       <Panel icon={<WalletCards />} title="Aportes y organización" subtitle="Estas respuestas determinan la ruta operativa que debemos analizar.">
                         <Question label="¿Qué aportarán inicialmente?"><Choice value={tipoAporte} setValue={setTipoAporte} options={[["DINERO", "Solo dinero"], ["BIENES", "Vehículo u otros bienes"], ["INMUEBLE", "Inmueble"], ["DERECHOS", "Derechos / propiedad intelectual"], ["COMBINACION", "Una combinación"], ["NO_SE", "No estoy seguro"]]} /></Question>
                         <Question label="¿Quieren una estructura sencilla o reglas especiales?"><Choice value={gobierno} setValue={setGobierno} options={[["SENCILLO", "Estructura sencilla"], ["ESPECIAL", "Reglas especiales"], ["NO_SE", "No estamos seguros"]]} /></Question>
-                        <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 p-4"><input type="checkbox" checked={bic} onChange={(e) => setBic(e.target.checked)} /><span className="font-bold text-slate-700">Quiero evaluar que la empresa adopte objetivos B.I.C.</span></label>
+                        <SasBicHelp checked={bic} onChange={setBic} />
                       </Panel>
                     )}
 
@@ -888,4 +888,52 @@ function Choice({ value, setValue, options }: { value: string; setValue: (value:
 
 function Info({ label, value }: { label: string; value: string }) {
   return <div className="rounded-2xl border border-slate-200 p-4"><p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">{label}</p><p className="mt-1 font-black text-slate-900">{value}</p></div>;
+}
+
+
+// Ayuda contextual del diagnostico SAS. No cambia el valor de bic ni el contrato API.
+function SasBicHelp({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {
+  const [hover, setHover] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const open = !dismissed && (hover || focused || pinned);
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4" onMouseLeave={() => setHover(false)}>
+      <div className="flex items-center gap-3">
+        <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+          <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-slate-950" />
+          <span className="min-w-0">
+            <span className="block font-bold text-slate-700">Quiero evaluar que la empresa adopte objetivos B.I.C.</span>
+            <span className="mt-1 block text-xs leading-relaxed text-slate-600">Opcional · Compromisos sociales y ambientales.</span>
+          </span>
+        </label>
+        <button
+          type="button"
+          aria-label="Ayuda: qué significa B.I.C."
+          aria-expanded={open}
+          aria-controls="sas-bic-contextual-help"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-300 text-lg font-black text-slate-700 transition hover:border-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+          onMouseEnter={() => { setHover(true); setDismissed(false); }}
+          onFocus={() => { setFocused(true); setDismissed(false); }}
+          onBlur={() => setFocused(false)}
+          onClick={() => { setPinned(!pinned); setDismissed(pinned); }}
+          onKeyDown={(e) => { if (e.key === "Escape") { setPinned(false); setDismissed(true); e.stopPropagation(); } }}
+        >
+          <span aria-hidden="true">?</span>
+        </button>
+      </div>
+      <div id="sas-bic-contextual-help" hidden={!open} className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+        <p className="font-black text-slate-950">¿Qué significa B.I.C.?</p>
+        <p className="mt-2"><strong>Beneficio e Interés Colectivo.</strong> Es una calidad voluntaria que permite a una empresa asumir formalmente compromisos de impacto social y ambiental, con requisitos adicionales.</p>
+        <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
+          <p><strong>Si marcas la casilla:</strong> NoPay evaluará esta opción en tu diagnóstico. La ruta, los requisitos y el precio podrían cambiar. Marcarla no convierte automáticamente a tu empresa en una sociedad B.I.C.</p>
+          <p><strong>Si no la marcas:</strong> continuarás según tus demás respuestas, sin evaluar esta calidad formal. Tu empresa podrá realizar acciones sociales y ambientales igualmente.</p>
+        </div>
+        <p className="mt-3 text-xs text-slate-600">Si todavía no lo tienes decidido, puedes dejarla sin marcar.</p>
+      </div>
+      {checked && <p className="mt-3 text-xs font-semibold text-slate-600">Incluiremos la evaluación B.I.C. en tu diagnóstico.</p>}
+    </div>
+  );
 }
