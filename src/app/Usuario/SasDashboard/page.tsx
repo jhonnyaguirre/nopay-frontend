@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -107,7 +107,7 @@ const processLabels: Record<string, string> = {
 };
 
 function paymentInfo(stateRaw?: string | null) {
-  const state = (stateRaw || "PENDIENTE").toUpperCase();
+  const state = (stateRaw || "PENDIENTE").trim().toUpperCase();
 
   if (state === "PAGADO" || state.includes("SUCCEEDED")) {
     return {
@@ -138,6 +138,32 @@ function paymentInfo(stateRaw?: string | null) {
     tone: "warning" as const,
     icon: Clock3,
   };
+}
+
+// NOPAY_SAS_RESUME_PAYMENT_R01
+function sasPaid(item: Tramite) {
+  return paymentInfo(item.estado_pago).tone === "success";
+}
+
+function sasPaymentBlock(item: Tramite): string | null {
+  if (sasPaid(item)) return "El pago ya está confirmado.";
+  const payment = (item.estado_pago || "PENDIENTE").trim().toUpperCase();
+  const process = (item.estado_tramite || "").trim().toUpperCase();
+  if (!["PENDIENTE", "CHECKOUT_GENERADO", "RECHAZADO"].includes(payment)) {
+    return "El estado del pago requiere verificación antes de continuar.";
+  }
+  if (process !== "AWAITING_PAYMENT" || item.listo_para_pago !== true) {
+    return "El expediente aún no está habilitado para el pago. No necesitas crear otro trámite.";
+  }
+  if (!Number.isSafeInteger(Number(item.secuencial)) || Number(item.secuencial) <= 0 ||
+      !Number.isSafeInteger(Number(item.secuencial_servicio)) || Number(item.secuencial_servicio) <= 0 ||
+      !Number.isSafeInteger(Number(item.secuencial_precio)) || Number(item.secuencial_precio) <= 0 ||
+      !item.route_code || !item.codigo_tramite ||
+      !Number.isFinite(Number(item.valor_tramite)) || Number(item.valor_tramite) <= 0 ||
+      (item.moneda || "").trim().toUpperCase() !== "USD") {
+    return "Falta validar el servicio o el precio de este expediente. No se realizará ningún cobro.";
+  }
+  return null;
 }
 
 function PaymentBadge({ state }: { state?: string | null }) {
@@ -236,6 +262,9 @@ export default function SasDashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [payingId, setPayingId] = useState<number | null>(null);
+  const paymentLock = useRef(false);
+  const [paymentError, setPaymentError] = useState<{ id: number; message: string } | null>(null);
 
   const load = async (silent = false) => {
     try {
@@ -285,7 +314,7 @@ export default function SasDashboardPage() {
 
   const stats = useMemo(() => {
     const paid = items.filter(
-      (x) => (x.estado_pago || "").toUpperCase() === "PAGADO"
+      (x) => sasPaid(x)
     ).length;
 
     const rejected = items.filter(
@@ -303,48 +332,76 @@ export default function SasDashboardPage() {
     };
   }, [items]);
 
-  const pay = (item: Tramite) => {
+  const pay = async (selected: Tramite) => {
+    if (paymentLock.current) return;
     const user = SessionWizardData.obtener();
-
-    if (
-      !user?.secuencial ||
-      !item.secuencial_servicio ||
-      !item.secuencial ||
-      item.valor_tramite == null
-    ) {
-      setError(
-        "Este expediente todavía no tiene servicio y precio habilitados para pago."
-      );
+    const token = getWizardToken();
+    if (!user?.secuencial || !token) {
+      router.replace("/login");
       return;
     }
+    paymentLock.current = true;
+    setPayingId(selected.secuencial);
+    setPaymentError(null);
+    let navigating = false;
+    try {
+      // Read the existing dashboard endpoint again before opening payment.
+      const response = await fetch(
+        `${API_BASE_URL}/sas-dashboard/usuario/${user.secuencial}`,
+        { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
+      );
+      if (response.status === 401 || response.status === 403) {
+        router.replace("/login");
+        return;
+      }
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !Array.isArray(data?.tramites)) {
+        throw new Error("No pudimos verificar el estado actual. Intenta nuevamente.");
+      }
+      const rows: Tramite[] = data.tramites;
+      setItems(rows);
+      const item = rows.find((row) => Number(row.secuencial) === Number(selected.secuencial));
+      if (!item || Number(item.secuencial_usuario) !== Number(user.secuencial)) {
+        throw new Error("No encontramos este expediente en tu sesión actual.");
+      }
+      const block = sasPaymentBlock(item);
+      if (block) throw new Error(block);
+      // Preserve the original SAS payment contract. No charge is made here.
+        SessionPaymentManager.guardar({
+          citacion: item.codigo_tramite,
+          item: `CONSTITUCIÓN SAS - ${(
+            item.nombre_empresa || "EMPRESA"
+          ).toUpperCase()}`,
+          servicio: String(item.secuencial),
+          valor: Number(item.valor_tramite).toFixed(2),
 
-    SessionPaymentManager.guardar({
-      citacion: item.codigo_tramite,
-      item: `CONSTITUCIÓN SAS - ${(
-        item.nombre_empresa || "EMPRESA"
-      ).toUpperCase()}`,
-      servicio: String(item.secuencial),
-      valor: Number(item.valor_tramite).toFixed(2),
+          secuencialServicio: Number(item.secuencial_servicio),
+          secuencialProceso: Number(item.secuencial),
 
-      secuencialServicio: Number(item.secuencial_servicio),
-      secuencialProceso: Number(item.secuencial),
+          cedula: user?.cedula || "",
+          apellido: user?.apellidos || "",
+          nombres: user?.nombres || "",
+          email: user?.email || "",
+          celular: user?.celular || "",
 
-      cedula: user?.cedula || "",
-      apellido: user?.apellidos || "",
-      nombres: user?.nombres || "",
-      email: user?.email || "",
-      celular: user?.celular || "",
+          displayName: item.service_name || "CONSTITUCIÓN SAS",
+          estado: item.estado_tramite,
+          routeCode: item.route_code || "",
+          priceId: item.secuencial_precio || null,
 
-      displayName: item.service_name || "CONSTITUCIÓN SAS",
-      estado: item.estado_tramite,
-      routeCode: item.route_code || "",
-      priceId: item.secuencial_precio || null,
-
-      paymentContext: "SAS",
-      returnUrl: "/Usuario/SasDashboard",
-    });
-
-    router.push("/resumenPago");
+          paymentContext: "SAS",
+          returnUrl: "/Usuario/SasDashboard",
+        });
+      router.push("/resumenPago");
+      navigating = true;
+    } catch (e: unknown) {
+      setPaymentError({ id: selected.secuencial, message: e instanceof Error ? e.message : "No se pudo abrir el pago. Intenta nuevamente." });
+    } finally {
+      if (!navigating) {
+        paymentLock.current = false;
+        setPayingId(null);
+      }
+    }
   };
 
   return (
@@ -452,20 +509,17 @@ export default function SasDashboardPage() {
         <section className="grid gap-5">
           {items.map((item) => {
             const isExpanded = expanded === item.secuencial;
-            const payment = (item.estado_pago || "PENDIENTE").toUpperCase();
-            const paid = payment === "PAGADO";
-            const canPay =
-              !paid &&
-              item.listo_para_pago &&
-              !!item.secuencial_servicio &&
-              item.valor_tramite != null;
+            const payment = (item.estado_pago || "PENDIENTE").trim().toUpperCase();
+            const paid = sasPaid(item);
+            const paymentBlock = sasPaymentBlock(item);
+            const canPay = !paid && paymentBlock === null;
 
             const paymentAction =
               payment === "RECHAZADO"
                 ? "Reintentar pago"
                 : payment === "CHECKOUT_GENERADO"
                 ? "Retomar pago"
-                : "Pagar ahora";
+                : "Procesar pago";
 
             return (
               <article
@@ -508,21 +562,16 @@ export default function SasDashboardPage() {
 
                     <div className="flex shrink-0 flex-wrap gap-2">
                       {canPay && (
-
                         <button
-
-                          onClick={() => pay(item)}
-
-                          className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-black text-white shadow-lg shadow-emerald-200/60 transition hover:bg-emerald-700"
-
+                          type="button"
+                          onClick={() => void pay(item)}
+                          disabled={payingId !== null || refreshing || loading}
+                          aria-busy={payingId === item.secuencial}
+                          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-black text-white shadow-sm transition hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                         >
-
-                          <WalletCards size={17} />
-
-                          {paymentAction}
-
+                          {payingId === item.secuencial ? <Loader2 size={17} className="animate-spin" /> : <WalletCards size={17} />}
+                          {payingId === item.secuencial ? "Verificando pago..." : paymentAction}
                         </button>
-
                       )}
 
                       {/* NOPAY_SAS_POSTPAY_CONTINUE_V1 */}
@@ -555,6 +604,24 @@ export default function SasDashboardPage() {
                     </div>
                   </div>
 
+                  {!paid && (
+                    <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+                      <div className="flex items-start gap-3">
+                        <WalletCards size={20} className="mt-0.5 shrink-0 text-slate-600" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-black text-slate-900">Pago del expediente</p>
+                          <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                            {canPay ? "Continúa el pago de este mismo expediente. Revisarás el importe antes de confirmar en Datafast." : paymentBlock}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  {paymentError?.id === item.secuencial && (
+                    <div role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800">
+                      {paymentError.message}
+                    </div>
+                  )}
                   <div className="mt-7 grid gap-4 border-t border-slate-100 pt-6 sm:grid-cols-2 lg:grid-cols-4">
                     <Info
                       label="Valor del expediente"
@@ -678,10 +745,9 @@ export default function SasDashboardPage() {
                       </DetailBox>
                     </div>
 
-                    {!paid && item.result_description && (
+                    {!paid && canPay && item.result_description && (
                       <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold leading-relaxed text-amber-800">
-                        El expediente permanece activo. Puedes volver a intentar
-                        el pago sin crear una nueva constitución.
+                        Puedes continuar desde el botón de pago del expediente, sin crear una nueva constitución.
                       </div>
                     )}
 

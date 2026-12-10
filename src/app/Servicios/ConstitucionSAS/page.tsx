@@ -809,7 +809,7 @@ export default function ConstitucionSASPage() {
                       <Panel icon={<FileSignature />} title="Preparación para continuar" subtitle="La firma electrónica determina preparación operativa.">
                         <Question label="¿Los futuros accionistas y representantes tienen firma electrónica?"><Choice value={firma} setValue={setFirma} options={[["TODOS", "Sí, todos"], ["ALGUNOS", "Solo algunos"], ["NINGUNO", "No"], ["NO_SE", "No sé"]]} /></Question>
                         <div className="mt-8 space-y-3">
-                          <label className="flex gap-3 rounded-2xl bg-slate-50 p-4 text-sm font-semibold text-slate-600"><input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />Acepto las condiciones del diagnóstico.</label>
+                          <SasDiagnosisConditionsHelp checked={acepta} onChange={setAcepta} />
                           <label className="flex gap-3 rounded-2xl bg-slate-50 p-4 text-sm font-semibold text-slate-600"><input type="checkbox" checked={declara} onChange={(e) => setDeclara(e.target.checked)} />Declaro que la información proporcionada es veraz.</label>
                         </div>
                       </Panel>
@@ -934,6 +934,51 @@ function SasBicHelp({ checked, onChange }: { checked: boolean; onChange: (value:
         <p className="mt-3 text-xs text-slate-600">Si todavía no lo tienes decidido, puedes dejarla sin marcar.</p>
       </div>
       {checked && <p className="mt-3 text-xs font-semibold text-slate-600">Incluiremos la evaluación B.I.C. en tu diagnóstico.</p>}
+    </div>
+  );
+}
+
+
+// Ayuda contextual: no modifica el consentimiento ni el contrato del diagnostico.
+function SasDiagnosisConditionsHelp({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {
+  const [hover, setHover] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const open = !dismissed && (hover || focused || pinned);
+
+  return (
+    <div className="rounded-2xl bg-slate-50 p-4" onMouseLeave={() => setHover(false)}>
+      <div className="flex items-center gap-3">
+        <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 text-sm font-semibold text-slate-600">
+          <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-slate-950" />
+          <span>Acepto las condiciones del diagnóstico.</span>
+        </label>
+        <button
+          type="button"
+          aria-label="Ayuda sobre las condiciones del diagnóstico"
+          aria-expanded={open}
+          aria-controls="sas-diagnosis-conditions-help"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-lg font-black text-slate-700 transition hover:border-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+          onMouseEnter={() => { setHover(true); setDismissed(false); }}
+          onFocus={() => { setFocused(true); setDismissed(false); }}
+          onBlur={() => setFocused(false)}
+          onClick={() => { setPinned(!pinned); setDismissed(pinned); }}
+          onKeyDown={(e) => { if (e.key === "Escape") { setPinned(false); setDismissed(true); e.stopPropagation(); } }}
+        >
+          <span aria-hidden="true">?</span>
+        </button>
+      </div>
+      <div id="sas-diagnosis-conditions-help" hidden={!open} className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-700">
+        <p className="font-black text-slate-950">¿Qué implica aceptar el diagnóstico?</p>
+        <p className="mt-2">NoPay utiliza tus respuestas para realizar una evaluación preliminar, identificar la ruta de constitución de tu SAS y consultar el precio vigente del servicio que corresponda.</p>
+        <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
+          <p><strong>Si aceptas:</strong> podrás enviar el diagnóstico y registrar tu expediente. Si corresponde, verás el servicio y el precio antes de decidir si deseas pagar.</p>
+          <p><strong>Si no aceptas:</strong> no podrás enviar el diagnóstico. Puedes revisar tus respuestas antes de continuar.</p>
+          <p><strong>Importante:</strong> el diagnóstico no constituye legalmente tu empresa ni realiza un cobro automático. Algunos casos requieren revisión profesional adicional.</p>
+        </div>
+        <p className="mt-3 text-xs text-slate-600">Esta ayuda explica el funcionamiento del diagnóstico y no sustituye los términos y condiciones aplicables.</p>
+      </div>
     </div>
   );
 }
