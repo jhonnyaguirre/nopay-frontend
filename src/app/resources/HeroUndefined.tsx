@@ -23,9 +23,11 @@ import {
 // CONSTANTES
 // --------------------------------------------------------------
 const ROTATING_PHRASES = [
+  'Constituir una SAS',
   'Impugna tu multa de tránsito',
   'Registra y protege tu marca',
   'Permiso de salida del país',
+  
 ];
 
 const BENEFIT_CARDS = [
