@@ -255,7 +255,7 @@ export default function ConstitucionSASPage() {
         throw new Error("La sesión no está disponible.");
       }
 
-      const response = await fetch(`${API_BASE_URL}/sas/diagnostico`, {
+      const response = await fetch((process.env.NODE_ENV === "production" ? "https://api.nopaylegal.com/sas/diagnostico" : `${API_BASE_URL}/sas/diagnostico`), {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
