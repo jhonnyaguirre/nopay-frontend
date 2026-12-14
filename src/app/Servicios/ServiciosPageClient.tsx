@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -23,67 +23,10 @@ import { Header } from 'app/resources/Header';
 import Footer from 'app/resources/Footer';
 import NoPayChatLauncher from 'app/resources/NoPayChatLauncher';
 
-import {
-  valorImpugnacionGl,
-  valorRegistroMarcaPhase1,
-  valorPermisoSalida,
-  API_BASE_URL,
-} from 'config/apiConfig';
+import { services, faqs } from './serviciosContent';
 
-/* ------------------------------------------------------------------ */
-/*  Tokens de diseño (marca NoPay en versión clara)                    */
-/*  ink #16151D · muted #5E5A66 · subtle #8A8591 · line #ECEAEF         */
-/*  surface #FAFAFB · rosa #E44B7D · rosa texto #C2366B · naranja #FF9D18 */
-/* ------------------------------------------------------------------ */
-
-type Service = {
-  numeral: string;
-  title: string;
-  label: string;
-  description: string;
-  href: string;
-  price?: string | number;
-  priceCaption?: string;
-  icon: React.ReactNode;
-};
-
-const services: Service[] = [
-  {
-    numeral: '01',
-    title: 'Impugnación de multas',
-    label: 'Tránsito',
-    description: 'Impugna tu multa de tránsito con un proceso claro, rápido y guiado por NoPay.',
-    href: '/Servicios/Impugnacion',
-    price: valorImpugnacionGl,
-    icon: <Car className="h-[18px] w-[18px]" aria-hidden="true" />,
-  },
-  {
-    numeral: '02',
-    title: 'Registro de marcas',
-    label: 'Negocios',
-    description: 'Protege y registra tu marca con una experiencia legal simple, segura y profesional.',
-    href: '/Servicios/Marcas',
-    price: valorRegistroMarcaPhase1,
-    icon: <Landmark className="h-[18px] w-[18px]" aria-hidden="true" />,
-  },
-  {
-    numeral: '03',
-    title: 'Permisos de salida',
-    label: 'Familia',
-    description: 'Gestiona permisos de salida del país para menores con claridad, orden y respaldo.',
-    href: '/Servicios/PermisoSalida',
-    price: valorPermisoSalida,
-    icon: <UserCheck className="h-[18px] w-[18px]" aria-hidden="true" />,
-  },
-  {
-    numeral: '04',
-    title: 'Constitución de SAS',
-    label: 'Empresas',
-    description: 'Constituye tu SAS con un diagnóstico guiado que identifica la ruta aplicable.',
-    href: '/Servicios/ConstitucionSAS',
-    icon: <Building2 className="h-[18px] w-[18px]" aria-hidden="true" />,
-  },
-];
+type Service = Omit<(typeof services)[number], 'price' | 'priceCaption'> & { icon: React.ReactNode; price?: string | number; priceCaption?: string };
+const icons = [Car, Landmark, UserCheck, Building2];
 
 const steps = [
   {
@@ -129,24 +72,7 @@ const principles = [
   },
 ];
 
-const faqs = [
-  {
-    q: '¿Cuánto cuesta cada servicio?',
-    a: 'Cada servicio muestra su valor vigente de referencia. En la constitución de SAS se muestra el precio base cuando está disponible y el valor final depende del diagnóstico. Los costos adicionales, cuando apliquen, se detallan dentro de cada proceso.',
-  },
-  {
-    q: '¿Necesito un abogado para usar NoPay?',
-    a: 'Depende del servicio. Cada proceso indica en qué momentos puede requerirse intervención profesional.',
-  },
-  {
-    q: '¿Y si no sé cuál servicio elegir?',
-    a: 'Empieza por el que más se parezca a tu caso: cada servicio explica su alcance antes de continuar. También puedes escribirle al asistente de NoPay.',
-  },
-  {
-    q: '¿El proceso es digital?',
-    a: 'Los servicios se gestionan desde un entorno digital. Si algún paso requiere algo adicional, el proceso lo indica de forma clara.',
-  },
-];
+
 
 
 const signatureStyles = `
@@ -158,6 +84,12 @@ const signatureStyles = `
 `;
 
 /* Animaciones: no cambian el diseño, solo le dan movimiento */
+
+const cleanStyles = `
+.nps-wrap{width:min(1160px,calc(100% - 80px))}.nps-hero{padding:64px 0 0;background:#fff}.nps-hero h1{font-size:clamp(42px,5.8vw,78px);letter-spacing:-.06em;max-width:950px}.nps-hero .nps-copy{max-width:660px}.nps-hero-meta{margin-top:32px}.nps-ambient{opacity:.24}.nps-catalog{background:#fff;padding:48px 0 56px}.nps-h2{font-size:clamp(29px,3.4vw,44px)}.nps-heading{margin-bottom:24px}.nps-service-grid{gap:16px}.nps-service{padding:22px;min-height:320px;border-radius:14px;box-shadow:none}.nps-service h3{font-size:21px;letter-spacing:-.035em}.nps-service-top{margin-bottom:16px}.nps-service-icon{background:#fff5f8;border:0}.nps-service .nps-copy{font-size:14px}.nps-process,.nps-faq{padding:56px 0}.nps-process-inner{border:0;padding:0;overflow:visible}.nps-benefits{padding:48px 0;background:#fafafb}.nps-coverage{padding:44px 0 56px;border-top:1px solid var(--line)}.nps-coverage-inner{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}.nps-coverage .nps-h2{margin-top:12px}.nps-upcoming{margin-top:12px!important;font-size:13px}.nps-coverage-link{display:inline-flex;align-items:center;gap:8px;margin-top:16px;font-weight:650;color:var(--rose)!important}.nps-progress{display:none}.nps-motion [data-nps-reveal]{opacity:1;transform:none}
+@media(max-width:1050px){.nps-wrap{width:calc(100% - 64px)}.nps-service{min-height:270px}}
+@media(max-width:650px){.nps-wrap{width:calc(100% - 36px)}.nps-hero{padding-top:44px}.nps-hero h1{font-size:clamp(38px,9vw,54px)}.nps-service{min-height:0}.nps-coverage-inner{grid-template-columns:1fr;gap:18px}.nps-process-inner{padding:0}.nps-process,.nps-faq,.nps-coverage{padding:40px 0}}
+`;
 
 const motionStyles = `
 /* 1. Entrada del hero: una sola secuencia orquestada */
@@ -270,62 +202,75 @@ function setupServiciosMotion(root: HTMLElement) {
 }
 
 function setupSignatureMotion(root: HTMLElement) {
-  const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = window.matchMedia('(max-width: 650px)');
+  const sections = Array.from(root.querySelectorAll<HTMLElement>('section'));
+  const layers = Array.from(root.querySelectorAll<HTMLElement>('[data-nps-depth], [data-nps-reveal], .nps-hero .nps-wrap, .nps-coverage-inner > div'));
+  const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.nps-jump a'));
   let frame = 0;
-  let observer: IntersectionObserver | null = null;
-  const layers = Array.from(root.querySelectorAll<HTMLElement>('[data-nps-depth]'));
-  const reveals = Array.from(root.querySelectorAll<HTMLElement>('[data-nps-reveal]'));
   const draw = () => {
     frame = 0;
-    if (preference.matches) return;
     const vh = window.innerHeight;
-    const bounds = root.getBoundingClientRect();
-    const distance = Math.max(1, bounds.height - vh);
-    root.style.setProperty('--nps-progress', String(Math.max(0, Math.min(1, -bounds.top / distance))));
-    layers.forEach(layer => {
-      const rect = layer.parentElement?.getBoundingClientRect();
-      if (!rect || rect.bottom < 0 || rect.top > vh) return;
-      const depth = Number(layer.dataset.npsDepth || 0.12);
-      const shift = Math.max(-65, Math.min(65, (vh / 2 - rect.top - rect.height / 2) * depth));
-      layer.style.setProperty('--nps-shift', `${shift}px`);
+    const rects = layers.map(el => ({ el, rect: el.getBoundingClientRect(), parent: el.closest('section')?.getBoundingClientRect() }));
+    const current = sections.filter(el => el.id && el.getBoundingClientRect().top <= vh * .42).pop();
+    links.forEach(link => {
+      if (current && link.hash === '#' + current.id) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+    rects.forEach(({el, rect, parent}) => {
+      if (reduced.matches || mobile.matches) { el.style.removeProperty('--np-travel'); el.style.removeProperty('--nps-shift'); return; }
+      if (!parent || parent.bottom < -150 || parent.top > vh + 150) return;
+      const progress = Math.max(-1, Math.min(1, (vh * .5 - parent.top - parent.height * .5) / (vh * .65)));
+      const index = el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : 0;
+      const depth = el.hasAttribute('data-nps-depth') ? 90 : el.matches('.nps-service-grid > li') ? 12 + (index % 4) * 7 : 16;
+      el.style.setProperty(el.hasAttribute('data-nps-depth') ? '--nps-shift' : '--np-travel', `${progress * depth}px`);
     });
   };
-  const schedule = () => { if (!frame && !preference.matches) frame = window.requestAnimationFrame(draw); };
-  const configure = () => {
-    observer?.disconnect();
-    root.classList.remove('nps-motion');
-    if (preference.matches) { layers.forEach(layer => layer.style.removeProperty('--nps-shift')); return; }
-    if ('IntersectionObserver' in window) {
-      root.classList.add('nps-motion');
-      observer = new IntersectionObserver(entries => entries.forEach(entry => {
-        if (entry.isIntersecting) { entry.target.classList.add('nps-visible'); observer?.unobserve(entry.target); }
-      }), { threshold: 0.08 });
-      reveals.forEach(el => {
-        if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('nps-visible');
-        else observer?.observe(el);
-      });
-    }
-    schedule();
-  };
-  configure();
+  const schedule = () => { if (!frame) frame = window.requestAnimationFrame(draw); };
+  schedule();
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule);
-  preference.addEventListener('change', configure);
-  return () => { observer?.disconnect(); window.cancelAnimationFrame(frame); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); preference.removeEventListener('change', configure); root.classList.remove('nps-motion'); };
+  reduced.addEventListener('change', schedule);
+  mobile.addEventListener('change', schedule);
+  return () => {
+    window.cancelAnimationFrame(frame);
+    window.removeEventListener('scroll', schedule);
+    window.removeEventListener('resize', schedule);
+    reduced.removeEventListener('change', schedule);
+    mobile.removeEventListener('change', schedule);
+    layers.forEach(el => { el.style.removeProperty('--np-travel'); el.style.removeProperty('--nps-shift'); });
+  };
 }
 
+const immersiveStyles = `
+.nps {overflow-x:clip}
+.nps .nps-hero {position:relative; padding-top:clamp(65px,9vw,125px); background:#fff;}
+.nps .nps-hero .nps-ambient {opacity:.8;background:radial-gradient(ellipse at 20% 35%,#fce5ee 0%,transparent 42%),radial-gradient(ellipse at 82% 20%,#fff0dc 0%,transparent 40%);animation:none;}
+.nps .nps-hero .nps-wrap {translate:0 var(--np-travel,0px)}
+.nps [data-nps-reveal], .nps .nps-coverage-inner > div {translate:0 var(--np-travel,0px);opacity:1;}
+.nps .nps-service-grid {padding-block:20px 35px;}
+.nps .nps-catalog,.nps .nps-benefits,.nps .nps-coverage {padding-block:clamp(55px,7vw,100px);}
+.nps .nps-process,.nps .nps-faq {padding-block:clamp(65px,8vw,115px);}
+.nps .nps-jump {position:sticky;top:var(--nps-nav-top,76px);z-index:20;background:#ffffffed;backdrop-filter:blur(16px);border-block:1px solid #eceaef;}
+.nps .nps-jump-inner {display:flex;gap:clamp(16px,4vw,48px);justify-content:center;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;}
+.nps .nps-jump a {padding:15px 2px;font-size:13px;font-weight:650;color:#5e5a66;border-bottom:2px solid transparent;}
+.nps .nps-jump a[aria-current] {color:#c2366b;border-color:#c2366b;}
+.nps section {scroll-margin-top:calc(var(--nps-nav-top,76px) + 65px);}
+@media(prefers-reduced-motion:no-preference){html:has(.nps){scroll-behavior:smooth;}}
+@media(max-width:650px){.nps .nps-jump {position:relative;top:auto}.nps .nps-jump-inner{justify-content:flex-start;padding-inline:18px}.nps .nps-hero{padding-top:52px}.nps .nps-service-grid{padding-block:0}.nps section{scroll-margin-top:95px}}
+@media(prefers-reduced-motion:reduce){.nps [data-nps-reveal],.nps .nps-hero .nps-wrap,.nps .nps-coverage-inner > div{translate:none!important}}
+`;
 
 function ServiceCard({ service }: { service: Service }) {
-  const hasPrice = service.price != null && service.price !== '';
+  const hasPrice = Number.isFinite(Number(service.price)) && Number(service.price) > 0;
   return <li data-nps-reveal><Link href={service.href} className="nps-service" aria-label={`Conocer el servicio de ${service.title}`}>
-    <div className="nps-service-top"><span className="nps-service-icon">{service.icon}</span><span className="nps-service-number">{service.numeral} / 04</span></div>
+    <div className="nps-service-top"><span className="nps-service-icon">{service.icon}</span></div>
     <span className="nps-service-label">{service.label}</span><h3>{service.title}</h3><p className="nps-copy">{service.description}</p>
-    <div className="nps-price"><div><small>{hasPrice ? 'Desde' : 'Precio'}</small><strong>{hasPrice ? <><i>USD</i>{service.price}</> : 'Según diagnóstico'}</strong>{service.priceCaption && <p className="nps-price-caption">{service.priceCaption}</p>}</div><span className="nps-arrow"><ArrowUpRight aria-hidden="true" /></span></div>
+    <div className="nps-price"><div><small>{hasPrice ? 'Desde' : 'Precio'}</small><strong>{hasPrice ? <><i>USD</i>{service.price}</> : (service.href === '/Servicios/ConstitucionSAS' ? 'Según diagnóstico' : 'Consultar precio')}</strong>{service.priceCaption && <p className="nps-price-caption">{service.priceCaption}</p>}</div><span className="nps-arrow"><ArrowUpRight aria-hidden="true" /></span></div>
   </Link></li>;
 }
-export default function ServiciosPage() {
+export default function ServiciosPage({ sasMinPrice }: { sasMinPrice?: number }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [sasMinPrice, setSasMinPrice] = useState<string | null>(null);
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -333,73 +278,44 @@ export default function ServiciosPage() {
     const stopExtra = setupServiciosMotion(root);
     return () => { stopExtra(); stopBase(); };
   }, []);
-  useEffect(() => {
-    let active = true;
-
-    const cargarPrecioMinimoSas = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/servicios/sas/precio-minimo`, {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
-        });
-
-        if (!response.ok) return;
-
-        const data = await response.json();
-        const valor = Number(data?.valor);
-
-        if (active && Number.isFinite(valor) && valor > 0) {
-          setSasMinPrice(valor.toFixed(2));
-        }
-      } catch (error) {
-        console.error('No se pudo cargar el precio mínimo de SAS:', error);
-      }
+  const displayServices: Service[] = services.map((service, index) => {
+    const Icon = icons[index] ?? ClipboardList;
+    return {
+      ...service,
+      icon: <Icon aria-hidden="true" />,
+      ...(service.href === '/Servicios/ConstitucionSAS' ? {
+        price: sasMinPrice?.toFixed(2),
+        priceCaption: 'El valor final depende del diagnóstico.',
+      } : {}),
     };
-
-    void cargarPrecioMinimoSas();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const displayServices: Service[] = services.map((service) =>
-    service.href === '/Servicios/ConstitucionSAS'
-      ? {
-          ...service,
-          price: sasMinPrice ?? undefined,
-          priceCaption: sasMinPrice
-            ? 'Precio base. El valor final depende del diagnóstico.'
-            : 'El valor final depende del diagnóstico.',
-        }
-      : service
-  );
+  });
 
 
   return <>
     <main className="min-h-screen bg-white"><Header />
       <div className="nps" ref={rootRef}>
-        <style>{signatureStyles}</style><style dangerouslySetInnerHTML={{ __html: motionStyles }} /><div className="nps-progress" aria-hidden="true" />
+        <style>{signatureStyles + cleanStyles + immersiveStyles}</style><style dangerouslySetInnerHTML={{ __html: motionStyles }} /><div className="nps-progress" aria-hidden="true" />
         <section className="nps-hero" aria-labelledby="servicios-hero-title">
           <div className="nps-ambient" data-nps-depth="0.18" aria-hidden="true" />
           <div className="nps-wrap">
-            <p className="nps-kicker">NoPay / Servicios legales digitales</p>
-            <h1 id="servicios-hero-title"><span>Lo legal, sin</span><span className="nps-gradient">complicaciones.</span></h1>
-            <p className="nps-copy">Resuelve tus trámites personales y empresariales con tecnología, información clara y orientación profesional cuando el proceso lo requiere.</p>
+            <p className="nps-kicker">NoPay · LegalTech Ecuador</p>
+            <h1 id="servicios-hero-title"><span>Servicios legales</span><span className="nps-gradient">online en Ecuador.</span></h1>
+            <p className="nps-copy">Soluciones legales para personas y empresas, con procesos digitales guiados y orientación profesional cuando corresponde.</p>
             <div className="nps-actions"><Link href="#servicios" className="nps-btn nps-btn-main">Explorar servicios <ArrowRight aria-hidden="true" /></Link><Link href="#como-funciona" className="nps-btn nps-btn-secondary">Cómo funciona <ArrowUpRight aria-hidden="true" /></Link></div>
             <div className="nps-hero-meta"><span><Eye aria-hidden="true" /> Precios a la vista</span><span><ClipboardList aria-hidden="true" /> Procesos guiados</span><span><Sparkles aria-hidden="true" /> Tecnología e IA</span></div>
           </div>
         </section>
+        <nav className="nps-jump" aria-label="Navegación de servicios"><div className="nps-wrap nps-jump-inner"><a href="#servicios">Servicios</a><a href="#como-funciona">Cómo funciona</a><a href="#diferencia">Por qué NoPay</a><a href="#faq">Preguntas frecuentes</a><a href="#cobertura">Cobertura nacional</a></div></nav>
         <section id="servicios" className="nps-catalog" aria-labelledby="servicios-title">
           <div className="nps-ambient" data-nps-depth="0.1" aria-hidden="true" />
-          <div className="nps-wrap"><div className="nps-heading" data-nps-reveal><div><p className="nps-kicker">01 / Nuestros servicios</p><h2 id="servicios-title" className="nps-h2">¿Qué necesitas resolver?</h2></div><p className="nps-copy">Soluciones para cada etapa de tu vida y de tu negocio.</p></div>
+          <div className="nps-wrap"><div className="nps-heading" data-nps-reveal><div><p className="nps-kicker">Nuestros servicios</p><h2 id="servicios-title" className="nps-h2">Encuentra tu servicio legal</h2></div><p className="nps-copy">Consulta el alcance y el precio de referencia de cada servicio antes de iniciar.</p></div>
           <ul className="nps-service-grid">{displayServices.map(service => <ServiceCard key={service.href} service={service} />)}</ul>
           <p className="nps-disclaimer">Los valores corresponden a la información vigente de cada servicio; los costos adicionales, cuando apliquen, se detallan dentro de su proceso.</p></div>
         </section>
-        <section id="como-funciona" className="nps-process" aria-labelledby="como-title"><div className="nps-wrap nps-process-inner"><div className="nps-ambient" data-nps-depth="0.12" aria-hidden="true" /><div data-nps-reveal><p className="nps-kicker">02 / Cómo funciona</p><h2 id="como-title" className="nps-h2">Menos vueltas.<br/>Más <span className="nps-gradient">claridad.</span></h2><p className="nps-copy">Pensamos cada servicio para que siempre sepas dónde estás, qué información necesitas y qué sigue.</p></div><ol className="nps-steps">{steps.map(step => <li className="nps-step" key={step.n} data-nps-reveal><span className="nps-step-num">{step.n}</span><div><h3>{step.title}</h3><p className="nps-copy">{step.text}</p></div></li>)}</ol></div></section>
-        <section id="diferencia" className="nps-benefits" aria-labelledby="diferencia-title"><div className="nps-ambient" data-nps-depth="0.15" aria-hidden="true" /><div className="nps-wrap"><div className="nps-heading" data-nps-reveal><div><p className="nps-kicker">03 / Por qué NoPay</p><h2 id="diferencia-title" className="nps-h2">Tecnología con propósito.</h2></div><p className="nps-copy">Automatización e inteligencia artificial para una experiencia legal más comprensible.</p></div><div className="nps-benefit-grid">{principles.map(item => <div className="nps-benefit" key={item.title} data-nps-reveal>{item.icon}<h3>{item.title}</h3><p className="nps-copy">{item.text}</p></div>)}</div></div></section>
-        <section className="nps-faq" aria-labelledby="faq-title"><div className="nps-wrap nps-faq-grid"><div data-nps-reveal><p className="nps-kicker">04 / Preguntas frecuentes</p><h2 id="faq-title" className="nps-h2">Todo claro.<br/><span className="nps-gradient">Antes de empezar.</span></h2><p className="nps-copy">Encuentra respuestas a las dudas más habituales.</p></div><div className="nps-faq-list" data-nps-reveal>{faqs.map(item => <details key={item.q}><summary>{item.q}<Plus aria-hidden="true" /></summary><p>{item.a}</p></details>)}</div></div></section>
-        <section className="nps-close" aria-labelledby="nps-close-title"><div className="nps-wrap nps-close-inner"><div className="nps-ambient" data-nps-depth="0.16" aria-hidden="true" /><div data-nps-reveal><p className="nps-kicker">05 / Tu siguiente paso</p><h2 id="nps-close-title" className="nps-h2">Empieza hoy,<br/>con claridad.</h2><p className="nps-copy">Entra directo al proceso que necesitas.</p><p className="nps-next">Próximamente: servicios laborales y migratorios</p></div><ul className="nps-close-links" data-nps-reveal>{services.map(service => <li key={service.href}><Link href={service.href}>{service.title}<ArrowUpRight aria-hidden="true" /></Link></li>)}</ul></div></section>
+        <section id="como-funciona" className="nps-process" aria-labelledby="como-title"><div className="nps-wrap nps-process-inner"><div className="nps-ambient" data-nps-depth="0.12" aria-hidden="true" /><div data-nps-reveal><p className="nps-kicker">Cómo funciona</p><h2 id="como-title" className="nps-h2">Menos vueltas.<br/>Más <span className="nps-gradient">claridad.</span></h2><p className="nps-copy">Pensamos cada servicio para que siempre sepas dónde estás, qué información necesitas y qué sigue.</p></div><ol className="nps-steps">{steps.map(step => <li className="nps-step" key={step.n} data-nps-reveal><span className="nps-step-num">{step.n}</span><div><h3>{step.title}</h3><p className="nps-copy">{step.text}</p></div></li>)}</ol></div></section>
+        <section id="diferencia" className="nps-benefits" aria-labelledby="diferencia-title"><div className="nps-ambient" data-nps-depth="0.15" aria-hidden="true" /><div className="nps-wrap"><div className="nps-heading" data-nps-reveal><div><p className="nps-kicker">Por qué NoPay</p><h2 id="diferencia-title" className="nps-h2">Tecnología con propósito.</h2></div><p className="nps-copy">Automatización e inteligencia artificial para una experiencia legal más comprensible.</p></div><div className="nps-benefit-grid">{principles.map(item => <div className="nps-benefit" key={item.title} data-nps-reveal>{item.icon}<h3>{item.title}</h3><p className="nps-copy">{item.text}</p></div>)}</div></div></section>
+        <section id="faq" className="nps-faq" aria-labelledby="faq-title"><div className="nps-wrap nps-faq-grid"><div data-nps-reveal><p className="nps-kicker">Preguntas frecuentes</p><h2 id="faq-title" className="nps-h2">Preguntas frecuentes<br/><span className="nps-gradient">sobre NoPay.</span></h2><p className="nps-copy">Encuentra respuestas a las dudas más habituales.</p></div><div className="nps-faq-list" data-nps-reveal>{faqs.map(item => <details key={item.q}><summary>{item.q}<Plus aria-hidden="true" /></summary><p>{item.a}</p></details>)}</div></div></section>
+        <section id="cobertura" className="nps-coverage" aria-labelledby="coverage-title"><div className="nps-wrap nps-coverage-inner"><div><p className="nps-kicker">Cobertura nacional</p><h2 id="coverage-title" className="nps-h2">Desde cualquier lugar de Ecuador.</h2></div><div><p className="nps-copy">Inicia tu trámite desde Quito, Guayaquil, Cuenca, Ambato, Loja, Manta, Machala, Riobamba o cualquier otro cantón del país. La autoridad competente, los requisitos y las actuaciones presenciales pueden variar según el servicio y tu caso.</p><p className="nps-copy nps-upcoming">Próximamente: servicios laborales y migratorios.</p><Link href="#servicios" className="nps-coverage-link">Consultar servicios <ArrowRight aria-hidden="true" /></Link></div></div></section>
       </div><NoPayChatLauncher />
     </main><Footer />
   </>;

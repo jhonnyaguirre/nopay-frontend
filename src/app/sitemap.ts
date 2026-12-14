@@ -41,42 +41,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 0.98,
     },
-    {
-      url: `${SITE_URL}/Servicios/ConstitucionEmpresasPage`,
-      changeFrequency: 'weekly',
-      priority: 0.98,
-    },
 
     {
       url: `${SITE_URL}/Servicios/ConstitucionSAS`,
     },
 
     // Existing REVIEW routes; inclusion is not indexability approval.
-    {
-      url: `${SITE_URL}/Servicios/DocumentosLegales`,
-      changeFrequency: 'weekly',
-      priority: 0.86,
-    },
-    {
-      url: `${SITE_URL}/Servicios/Matriculacion`,
-      changeFrequency: 'weekly',
-      priority: 0.82,
-    },
-    {
-      url: `${SITE_URL}/Servicios/PropiedadIntelectual`,
-      changeFrequency: 'weekly',
-      priority: 0.82,
-    },
-    {
-      url: `${SITE_URL}/Servicios/TramitesMigratorios`,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/Servicios/Inmuebles`,
-      changeFrequency: 'monthly',
-      priority: 0.72,
-    },
 
     // Contacto y confianza
     {
