@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { SessionWizardData } from "lib/seguridad/SessionWizardData";
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -206,6 +206,65 @@ const calcularDiasEstadia = (
 
   return `${dias} ${dias === 1 ? 'día' : 'días'}`;
 };
+// NOPAY_GEO_R01: solo catalogos publicos, sin datos personales.
+type PaisCatalogo = { id: string; nombre: string; apiName: string; flag: string };
+const GEO_TTL = 12 * 60 * 60 * 1000;
+const geoCache = new Map<string, { fecha: number; datos: unknown }>();
+function leerGeoCache<T>(key: string, validar: (x: unknown) => T): T | null {
+  try {
+    const entry = geoCache.get(key) || JSON.parse(sessionStorage.getItem('nopay.geo.v1.' + key) || 'null');
+    if (!entry || !Number.isFinite(entry.fecha) || Date.now() - entry.fecha > GEO_TTL || entry.fecha > Date.now()) return null;
+    return validar(entry.datos);
+  } catch { return null; }
+}
+function guardarGeoCache(key: string, datos: unknown) {
+  const entry = { fecha: Date.now(), datos };
+  geoCache.delete(key);
+  geoCache.set(key, entry);
+  while (geoCache.size > 9) geoCache.delete(geoCache.keys().next().value!);
+  try {
+    const prefix = 'nopay.geo.v1.';
+    const keys = Object.keys(sessionStorage).filter(k => k.startsWith(prefix + 'ciudades.'));
+    if (key.startsWith('ciudades.') && !keys.includes(prefix + key) && keys.length >= 8) {
+      keys.sort((a,b) => (JSON.parse(sessionStorage.getItem(a) || '{}').fecha || 0) - (JSON.parse(sessionStorage.getItem(b) || '{}').fecha || 0));
+      for (const k of keys.slice(0, keys.length - 7)) sessionStorage.removeItem(k);
+    }
+    sessionStorage.setItem(prefix + key, JSON.stringify(entry));
+  } catch { /* Cache opcional: no bloquea el formulario. */ }
+}
+function validarPaises(x: unknown): PaisCatalogo[] {
+  if (!Array.isArray(x) || x.length === 0 || !x.every(p => p && typeof p.id === 'string' && /^[A-Z]{2}$/.test(p.id) && typeof p.nombre === 'string' && p.nombre.trim() && typeof p.apiName === 'string' && p.apiName.trim() && typeof p.flag === 'string') || new Set(x.map(p => p.id)).size !== x.length) throw new Error('Catálogo de países no disponible.');
+  return x as PaisCatalogo[];
+}
+function validarCiudades(x: unknown): string[] {
+  if (!Array.isArray(x) || !x.length || !x.every(c => typeof c === 'string' && c.trim())) throw new Error('Catálogo de ciudades no disponible.');
+  return x as string[];
+}
+async function consultarGeo(url: string, init: RequestInit, signal: AbortSignal, transformar: (x: any) => any) {
+  for (let intento = 0; intento < 2; intento++) {
+    if (signal.aborted) throw new Error('Consulta cancelada.');
+    const controller = new AbortController();
+    const abortar = () => controller.abort();
+    signal.addEventListener('abort', abortar, { once: true });
+    const timeout = setTimeout(abortar, 8000);
+    let reintentar = true;
+    try {
+      const res = await fetch(url, { ...init, signal: controller.signal, cache: 'no-store' });
+      if (!res.ok) {
+        reintentar = res.status >= 500 || res.status === 408;
+        throw new Error('HTTP ' + res.status);
+      }
+      return transformar(await res.json());
+    } catch (e) {
+      if (signal.aborted || intento === 1 || !reintentar) throw e;
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', abortar);
+    }
+  }
+  throw new Error('Catálogo no disponible.');
+}
+
 export default function WizardSalidaPais() {
   const router = useRouter();
   const logout = useLogout();
@@ -222,6 +281,10 @@ export default function WizardSalidaPais() {
   const [showPaisList, setShowPaisList] = useState(false);
   const [paises, setPaises] = useState<{ id: string; nombre: string; apiName: string; flag: string }[]>([]);
   const [loadingPaises, setLoadingPaises] = useState(true);
+  const [errorPaises, setErrorPaises] = useState('');
+  const [errorCiudades, setErrorCiudades] = useState('');
+  const paisRequest = useRef<AbortController | null>(null);
+  const ciudadRequest = useRef<AbortController | null>(null);
 
   const [searchCiudad, setSearchCiudad] = useState('');
   const [showCiudadList, setShowCiudadList] = useState(false);
@@ -288,31 +351,39 @@ const [showEssentialContacts, setShowEssentialContacts] = useState(false);
 
   const hoyStr = new Date().toISOString().split('T')[0];
 
-useEffect(() => {
-    const cargarPaises = async () => {
-      try {
-        const res = await fetch(`${API_BASE_URL}/catalogos/paises`);
-        const data = await res.json();
+  const cargarPaises = useCallback(async () => {
+    paisRequest.current?.abort();
+    const request = new AbortController();
+    paisRequest.current = request;
+    setErrorPaises('');
+    setLoadingPaises(true);
+    try {
+      const cache = leerGeoCache('paises', validarPaises);
+      const lista: PaisCatalogo[] = cache || await consultarGeo(`${API_BASE_URL}/catalogos/paises`, {}, request.signal, data => {
+        if (!Array.isArray(data)) throw new Error('Respuesta de países inválida.');
+        return validarPaises(data.map(p => ({
+          id: p?.cca2,
+          nombre: p?.translations?.spa?.common || p?.name?.common || '',
+          apiName: p?.name?.common || p?.translations?.spa?.common || '',
+          flag: p?.flag || '🌍'
+        })).sort((a,b) => String(a.nombre).localeCompare(String(b.nombre))));
+      });
+      if (request.signal.aborted || paisRequest.current !== request) return;
+      if (!cache) guardarGeoCache('paises', lista);
+      setPaises(lista);
+    } catch {
+      if (!request.signal.aborted && paisRequest.current === request) setErrorPaises('No se pudieron cargar los países. Reintenta la consulta.');
+    } finally {
+      if (!request.signal.aborted && paisRequest.current === request) setLoadingPaises(false);
+    }
+  }, []);
 
-        const lista = data
-          .map((p: any) => ({
-            id: p.cca2,
-            nombre: p.translations?.spa?.common || p.name?.common || '',
-            apiName: p.name?.common || p.translations?.spa?.common || '',
-            flag: p.flag || '🌍'
-          }))
-          .filter((p: any) => p.nombre && p.apiName)
-          .sort((a: any, b: any) => a.nombre.localeCompare(b.nombre));
+  useEffect(() => {
+    void cargarPaises();
+    return () => { paisRequest.current?.abort(); ciudadRequest.current?.abort(); };
+  }, [cargarPaises]);
 
-        setPaises(lista);
-      } catch (error) {
-        console.error('Error cargando países:', error);
-        setPaises([]);
-      } finally {
-        setLoadingPaises(false);
-      }
-    };
-
+  useEffect(() => {
   /*  const validate = async () => {
       const token = getWizardToken();
       if (!token || !(await isJWTValid(token))) {
@@ -371,7 +442,6 @@ const validate = async () => {
   setLoading(false);
 };
 
-    cargarPaises();
     validate();
   }, [logout, router]);
 
@@ -610,44 +680,33 @@ const cedulaEstaRepetida = (cedula: string, exclude?: { tipo: string; index?: nu
 };
 
 
-	 const cargarCiudadesPorPais = async (countryApiName: string) => {
-		  if (!countryApiName) {
-			setCiudades([]);
-			return;
-		  }
-
-		  setLoadingCiudades(true);
-		  setCiudades([]);
-		  setViaje(prev => ({ ...prev, ciudad: '' }));
-		  setSearchCiudad('');
-
-		  try {
-			const res = await fetch(`${API_BASE_URL}/catalogos/ciudades`, {
-			  method: 'POST',
-			  headers: { 'Content-Type': 'application/json' },
-			  body: JSON.stringify({ country: countryApiName })
-			});
-
-			const data = await res.json().catch(() => ({}));
-
-			if (!res.ok || data?.error || !Array.isArray(data?.data)) {
-			  throw new Error(data?.msg || 'No se pudieron cargar las ciudades');
-			}
-
-			const lista = [...new Set((data.data as string[]).map(c => c.trim()).filter(Boolean))]
-			  .sort((a, b) => a.localeCompare(b));
-
-			setCiudades(lista);
-		  } catch (error) {
-			console.error('Error cargando ciudades:', error);
-			setGeneralError(`No se pudieron cargar ciudades para ${countryApiName}. Puedes escribir la ciudad manualmente.`);
-			setCiudades([]);
-		  } finally {
-			setLoadingCiudades(false);
-		  }
-		};
-  
-  
+  const cargarCiudadesPorPais = async (iso2: string) => {
+    ciudadRequest.current?.abort();
+    const request = new AbortController();
+    ciudadRequest.current = request;
+    setErrorCiudades('');
+    setCiudades([]);
+    if (!/^[A-Z]{2}$/.test(iso2)) { setLoadingCiudades(false); return; }
+    setLoadingCiudades(true);
+    try {
+      const key = 'ciudades.' + iso2;
+      const cache = leerGeoCache(key, validarCiudades);
+      const lista: string[] = cache || await consultarGeo(`${API_BASE_URL}/catalogos/ciudades`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ country: iso2 })
+      }, request.signal, data => {
+        if (data?.error !== false || data?.countryCode !== iso2) throw new Error('Respuesta de ciudades inválida.');
+        return validarCiudades([...new Set(validarCiudades(data.data).map(c => c.trim()))].sort((a,b) => a.localeCompare(b)));
+      });
+      if (request.signal.aborted || ciudadRequest.current !== request) return;
+      if (!cache) guardarGeoCache(key, lista);
+      setCiudades(lista);
+    } catch {
+      if (!request.signal.aborted && ciudadRequest.current === request) setErrorCiudades('No se pudieron cargar las ciudades. Puedes escribir la ciudad manualmente o reintentar.');
+    } finally {
+      if (!request.signal.aborted && ciudadRequest.current === request) setLoadingCiudades(false);
+    }
+  };
 
 const onCedulaChange = (
   campo: 'menor' | 'p1' | 'p2' | 'acompanante',
@@ -1345,10 +1404,21 @@ const onCedulaChange = (
                   <div className="relative">
                     <input
                       type="text"
-                      value={searchPais || viaje.paisNombre}
+                      value={searchPais}
                       placeholder="País destino"
                       onFocus={() => setShowPaisList(true)}
-                      onChange={(e) => setSearchPais(e.target.value)}
+                      onChange={(e) => {
+                        const valor = e.target.value;
+                        setSearchPais(valor);
+                        setShowPaisList(true);
+                        if (viaje.pais && valor !== viaje.paisNombre) {
+                          ciudadRequest.current?.abort();
+                          setCiudades([]); setLoadingCiudades(false); setErrorCiudades('');
+                          setSearchCiudad(''); setShowCiudadList(false);
+                          setViaje(prev => ({ ...prev, pais: '', paisNombre: '', paisApiName: '', ciudad: '' }));
+                          updateContacto('exterior', { pais: '', ciudad: '' });
+                        }
+                      }}
                       className="w-full rounded-2xl border-2 border-slate-100 p-4 pl-12 font-bold outline-none focus:border-blue-400"
                     />
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
@@ -1357,6 +1427,10 @@ const onCedulaChange = (
                       <div className="absolute z-50 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
                         {loadingPaises ? (
                           <div className="p-3 text-sm text-slate-500">Cargando países...</div>
+                        ) : errorPaises ? (
+                          <div className="p-3 text-sm text-amber-800" role="status">{errorPaises}
+                            <button type="button" className="ml-2 underline font-bold" onClick={() => void cargarPaises()}>Reintentar</button>
+                          </div>
                         ) : paisesFiltrados.length === 0 ? (
                           <div className="p-3 text-sm text-slate-500">Sin coincidencias.</div>
                         ) : (
@@ -1381,7 +1455,9 @@ const onCedulaChange = (
 									ciudad: ''
 								  });
 
-								  await cargarCiudadesPorPais(p.apiName);
+								  setSearchCiudad('');
+                                  setShowCiudadList(false);
+                                  await cargarCiudadesPorPais(p.id);
 								}}
 							  
                               className="flex w-full items-center gap-3 rounded-xl p-3 text-left font-semibold hover:bg-blue-50"
@@ -1398,28 +1474,34 @@ const onCedulaChange = (
                    <div className="relative">
 					  <input
 						type="text"
-						value={searchCiudad || viaje.ciudad}
+						value={viaje.ciudad}
 						placeholder={viaje.paisNombre ? 'Ciudad destino' : 'Primero selecciona un país'}
 						disabled={!viaje.paisNombre}
 						onFocus={() => {
-						  if (viaje.paisNombre && ciudades.length > 0) setShowCiudadList(true);
+						  if (viaje.paisNombre) setShowCiudadList(true);
 						}}
 						onChange={(e) => {
 						  setSearchCiudad(e.target.value);
 						  setViaje(prev => ({ ...prev, ciudad: e.target.value }));
+                          setShowCiudadList(true);
 						}}
 						className="w-full rounded-2xl border-2 border-slate-100 p-4 pl-12 font-bold outline-none focus:border-blue-400 disabled:bg-slate-100 disabled:text-slate-400"
 					  />
 					  <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" size={18} />
 
-					  {showCiudadList && viaje.paisNombre && ciudades.length > 0 && (
+					  {errorCiudades && viaje.paisNombre && (
+                        <div className="mt-2 text-xs text-amber-800" role="status">{errorCiudades}{' '}
+                          <button type="button" className="font-bold underline" onClick={() => void cargarCiudadesPorPais(viaje.pais)}>Reintentar</button>
+                        </div>
+                      )}
+                      {showCiudadList && viaje.paisNombre && (loadingCiudades || ciudades.length > 0) && (
 						<div className="absolute z-50 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
 						  {loadingCiudades ? (
 							<div className="p-3 text-sm text-slate-500">Cargando ciudades...</div>
 						  ) : ciudadesFiltradas.length === 0 ? (
 							<div className="p-3 text-sm text-slate-500">No se encontraron ciudades. Puedes escribirla manualmente.</div>
 						  ) : (
-							ciudadesFiltradas.map((ciudad) => (
+							ciudadesFiltradas.slice(0, 100).map((ciudad) => (
 							  <button
 								key={ciudad}
 								type="button"

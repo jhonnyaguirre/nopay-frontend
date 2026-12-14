@@ -1,22 +1,20 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
   Building2,
   Car,
-  Check,
   ClipboardList,
   Eye,
   Landmark,
   MousePointerClick,
   Plus,
   ShieldCheck,
+  Sparkles,
   UserCheck,
   UsersRound,
 } from 'lucide-react';
@@ -33,9 +31,10 @@ import {
 } from 'config/apiConfig';
 
 /* ------------------------------------------------------------------ */
-/*  Ajustes finos del hero                                             */
+/*  Tokens de diseño (marca NoPay en versión clara)                    */
+/*  ink #16151D · muted #5E5A66 · subtle #8A8591 · line #ECEAEF         */
+/*  surface #FAFAFB · rosa #E44B7D · rosa texto #C2366B · naranja #FF9D18 */
 /* ------------------------------------------------------------------ */
-const HERO_IMAGE_POSITION = 'object-[60%_center]';
 
 type Service = {
   numeral: string;
@@ -56,7 +55,7 @@ const services: Service[] = [
     description: 'Impugna tu multa de tránsito con un proceso claro, rápido y guiado por NoPay.',
     href: '/Servicios/Impugnacion',
     price: valorImpugnacionGl,
-    icon: <Car className="h-4 w-4" aria-hidden="true" />,
+    icon: <Car className="h-[18px] w-[18px]" aria-hidden="true" />,
   },
   {
     numeral: '02',
@@ -65,7 +64,7 @@ const services: Service[] = [
     description: 'Protege y registra tu marca con una experiencia legal simple, segura y profesional.',
     href: '/Servicios/Marcas',
     price: valorRegistroMarcaPhase1,
-    icon: <Landmark className="h-4 w-4" aria-hidden="true" />,
+    icon: <Landmark className="h-[18px] w-[18px]" aria-hidden="true" />,
   },
   {
     numeral: '03',
@@ -74,7 +73,7 @@ const services: Service[] = [
     description: 'Gestiona permisos de salida del país para menores con claridad, orden y respaldo.',
     href: '/Servicios/PermisoSalida',
     price: valorPermisoSalida,
-    icon: <UserCheck className="h-4 w-4" aria-hidden="true" />,
+    icon: <UserCheck className="h-[18px] w-[18px]" aria-hidden="true" />,
   },
   {
     numeral: '04',
@@ -82,25 +81,25 @@ const services: Service[] = [
     label: 'Empresas',
     description: 'Constituye tu SAS con un diagnóstico guiado que identifica la ruta aplicable.',
     href: '/Servicios/ConstitucionSAS',
-    icon: <Building2 className="h-4 w-4" aria-hidden="true" />,
+    icon: <Building2 className="h-[18px] w-[18px]" aria-hidden="true" />,
   },
 ];
 
 const steps = [
   {
-    n: '1',
+    n: '01',
     icon: <MousePointerClick className="h-5 w-5" aria-hidden="true" />,
     title: 'Elige tu servicio',
     text: 'Selecciona el trámite que necesitas y revisa su valor vigente antes de empezar.',
   },
   {
-    n: '2',
+    n: '02',
     icon: <ClipboardList className="h-5 w-5" aria-hidden="true" />,
     title: 'Responde paso a paso',
     text: 'Un proceso guiado te pide la información necesaria y te explica lo que viene después.',
   },
   {
-    n: '3',
+    n: '03',
     icon: <BadgeCheck className="h-5 w-5" aria-hidden="true" />,
     title: 'Avanza con respaldo',
     text: 'Cuando el servicio lo requiere, el proceso te indica dónde interviene un profesional.',
@@ -149,128 +148,191 @@ const faqs = [
   },
 ];
 
-const heroStats = [
-  { k: '4', v: 'Servicios activos' },
-  { k: '100%', v: 'Proceso guiado y digital' },
-  { k: 'IA + Expertos', v: 'Respaldo profesional cuando corresponde' },
-];
 
-const heroPanelItems = [
-  {
-    icon: <ClipboardList className="h-[18px] w-[18px]" aria-hidden="true" />,
-    title: 'IA aplicada al caso',
-    text: 'Organiza tu información y define el siguiente paso.',
-  },
-  {
-    icon: <UsersRound className="h-[18px] w-[18px]" aria-hidden="true" />,
-    title: 'Revisión por expertos',
-    text: 'Nuestro equipo legal interviene en los puntos clave.',
-  },
-  {
-    icon: <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />,
-    title: 'Proceso seguro',
-    text: 'Tus datos y documentos, en un entorno digital ordenado.',
-  },
-];
+const signatureStyles = `
+.nps{--ink:#16151D;--muted:#5E5A66;--rose:#C2366B;--pink:#E44B7D;--orange:#FF9D18;--line:#ECEAEF;--surface:#FAFAFB;color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.5;background:white;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.nps *{box-sizing:border-box}.nps h1,.nps h2,.nps h3,.nps p,.nps ul,.nps ol{margin:0}.nps ul,.nps ol{padding:0;list-style:none}.nps a{text-decoration:none;color:inherit}.nps a:focus-visible,.nps summary:focus-visible{outline:2px solid var(--rose);outline-offset:5px}.nps svg{width:20px;height:20px;flex-shrink:0}.nps-wrap{width:min(1240px,calc(100% - 96px));margin-inline:auto}.nps section{scroll-margin-top:95px}.nps-kicker{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.17em;font-weight:750;text-transform:uppercase;color:var(--rose)}.nps-kicker:before{content:'';width:24px;height:2px;background:linear-gradient(90deg,var(--pink),var(--orange))}.nps-gradient{color:var(--rose);background:linear-gradient(100deg,#c2366b 5%,#e44b7d 50%,#d9750a 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}.nps-h2{font-size:clamp(34px,4vw,55px);line-height:1.06;font-weight:680;letter-spacing:-.055em;text-wrap:balance}.nps-copy{font-size:16px;color:var(--muted);line-height:1.7}.nps-btn{display:inline-flex;align-items:center;justify-content:center;gap:16px;min-height:52px;padding:0 24px;border-radius:11px;font-size:14px;font-weight:700;transition:transform .3s,box-shadow .3s,background .3s}.nps-btn:hover{transform:translateY(-3px)}.nps .nps-btn-main{color:white;background:linear-gradient(110deg,#bd2864,#e43c6d 64%,#c85e0a);box-shadow:0 9px 25px -12px #c2366b99}.nps .nps-btn-secondary{color:var(--ink);background:#fff;border:1px solid #e2dfe5}.nps-hero{position:relative;isolation:isolate;text-align:center;overflow:hidden;padding:76px 0 0;background:linear-gradient(180deg,#fffbfc 0%,#fff 80%)}.nps-ambient{position:absolute;inset:-40% -12% -10%;z-index:-1;pointer-events:none;transform:translate3d(0,var(--nps-shift,0px),0);background:radial-gradient(ellipse at 10% 30%,#f9d9e680,transparent 42%),radial-gradient(ellipse at 90% 10%,#ffe5c266,transparent 40%);will-change:transform}.nps-hero .nps-kicker{color:#68636e}.nps-hero h1{font-size:clamp(49px,7.6vw,108px);line-height:1.01;letter-spacing:-.075em;font-weight:720;margin:23px auto 0;max-width:1100px;text-wrap:balance}.nps-hero h1 span{display:block;padding-bottom:.07em}.nps-hero .nps-copy{max-width:630px;margin:18px auto 0;font-size:clamp(16px,1.6vw,19px)}.nps-actions{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:28px}.nps-hero-meta{margin:45px auto 0;padding:20px 0;display:flex;justify-content:center;gap:36px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.nps-hero-meta span{display:flex;align-items:center;gap:9px}.nps-hero-meta svg{width:16px;height:16px;color:var(--rose)}.nps-catalog{background:#fafafb;border-block:1px solid var(--line);padding:54px 0 60px;position:relative;isolation:isolate;overflow:hidden}.nps-catalog .nps-ambient{opacity:.36}.nps-heading{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:28px}.nps-heading .nps-h2{margin-top:12px}.nps-heading .nps-copy{max-width:350px}.nps-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.nps-service-grid li{min-width:0}.nps-service{height:100%;min-height:300px;display:flex;flex-direction:column;padding:23px;background:#fff;border:1px solid #e7e3ea;border-radius:18px;position:relative;overflow:hidden;transition:transform .35s,border-color .35s,box-shadow .35s}.nps-service:before{content:'';height:3px;position:absolute;top:0;left:0;right:0;background:linear-gradient(90deg,var(--pink),var(--orange));transform:scaleX(0);transform-origin:left;transition:transform .4s}.nps-service:hover{transform:translateY(-5px);border-color:#e4afc4;box-shadow:0 16px 40px -25px #32152c66}.nps-service:hover:before,.nps-service:focus-visible:before{transform:scaleX(1)}.nps-service-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.nps-service-icon{display:grid;place-items:center;width:46px;height:46px;background:#fdf0f5;border:1px solid #f8e3ec;border-radius:12px;color:var(--rose)}.nps-service-icon svg{width:22px;height:22px}.nps-service-number{font-size:12px;font-variant-numeric:tabular-nums;color:#797480;font-weight:600}.nps-service-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--rose);font-weight:700}.nps-service h3{font-size:23px;line-height:1.13;letter-spacing:-.045em;margin-top:7px;font-weight:680}.nps-service .nps-copy{font-size:14px;line-height:1.6;margin:12px 0 21px}.nps-price{margin-top:auto;padding-top:17px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}.nps-price small{font-size:11px;color:var(--muted);display:block}.nps-price strong{display:block;font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-.035em}.nps-price strong i{font-style:normal;font-size:11px;color:var(--muted);letter-spacing:0;margin-right:4px}.nps-price-caption{font-size:11px;color:var(--muted);margin-top:5px!important;line-height:1.35}.nps-arrow{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);transition:background .3s,color .3s,transform .3s;flex-shrink:0}.nps-arrow svg{width:17px;height:17px}.nps-service:hover .nps-arrow,.nps-service:focus-visible .nps-arrow{background:var(--ink);color:white;transform:rotate(-8deg)}.nps-disclaimer{font-size:12px;color:var(--muted);margin-top:17px!important;max-width:780px}.nps-process{padding:72px 0;position:relative}.nps-process-inner{padding:44px 48px;background:#fff;border:1px solid var(--line);border-radius:24px;display:grid;grid-template-columns:.85fr 1.15fr;gap:50px;position:relative;isolation:isolate;overflow:hidden}.nps-process-inner .nps-ambient{opacity:.48}.nps-process .nps-h2{margin:13px 0 16px}.nps-steps{display:grid;gap:0;position:relative}.nps-steps:before{content:'';position:absolute;top:25px;bottom:35px;left:22px;width:1px;background:#e8d6df}.nps-step{display:grid;grid-template-columns:46px 1fr;gap:18px;align-items:start;position:relative;padding:15px 0}.nps-step+.nps-step{border-top:1px solid var(--line)}.nps-step-num{height:46px;width:46px;border:1px solid #eed7e2;border-radius:50%;display:grid;place-items:center;background:#fff8fb;color:var(--rose);font-size:14px;font-weight:700}.nps-step h3,.nps-benefit h3{font-size:18px;font-weight:680;letter-spacing:-.025em}.nps-step .nps-copy,.nps-benefit .nps-copy{font-size:14px;margin-top:4px}.nps-benefits{background:var(--surface);padding:68px 0;border-block:1px solid var(--line);position:relative;isolation:isolate;overflow:hidden}.nps-benefits .nps-ambient{opacity:.3}.nps-benefit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:34px}.nps-benefit{padding:0 24px;border-left:1px solid #e3dfe6}.nps-benefit:first-child{padding-left:0;border-left:0}.nps-benefit:last-child{padding-right:0}.nps-benefit svg{color:var(--rose);width:25px;height:25px;margin-bottom:16px}.nps-faq{padding:76px 0}.nps-faq-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:70px}.nps-faq .nps-h2{margin:13px 0 14px}.nps-faq-list{border-top:1px solid var(--line)}.nps-faq-list details{border-bottom:1px solid var(--line)}.nps-faq-list summary{display:flex;justify-content:space-between;align-items:center;gap:18px;min-height:65px;cursor:pointer;list-style:none;font-weight:650;font-size:16px}.nps-faq-list summary::-webkit-details-marker{display:none}.nps-faq-list summary svg{color:var(--rose);transition:transform .3s}.nps-faq-list details[open] summary svg{transform:rotate(45deg)}.nps-faq-list details p{padding:0 30px 20px 0;font-size:14px;color:var(--muted);line-height:1.7}.nps-close{padding:0 0 70px}.nps-close-inner{position:relative;isolation:isolate;overflow:hidden;border-radius:25px;background:#16151d;color:#fff;padding:44px 48px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.nps-close-inner .nps-ambient{background:radial-gradient(ellipse at 80% 0%,#a9295966,transparent 55%),radial-gradient(ellipse at 100% 110%,#ff9d1833,transparent 48%)}.nps-close .nps-kicker{color:#f5a7c6}.nps-close .nps-h2{margin:12px 0}.nps-close .nps-copy{color:#ded9e1}.nps-next{display:inline-block;margin-top:20px!important;font-size:12px;color:#eee0e7}.nps-close-links{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nps-close-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:64px;padding:13px 16px;border:1px solid #ffffff30;border-radius:10px;background:#ffffff0a;font-size:14px;font-weight:600;transition:background .3s}.nps-close-links a:hover{background:#ffffff1c}.nps-close-links svg{width:16px;height:16px;color:#f5b3cd}.nps-motion [data-nps-reveal]{opacity:0;transform:translateY(21px);transition:opacity .65s cubic-bezier(.22,1,.36,1),transform .65s cubic-bezier(.22,1,.36,1);transition-delay:var(--nps-delay,0ms)}.nps-motion [data-nps-reveal].nps-visible,.nps-motion [data-nps-reveal]:focus-within{opacity:1;transform:none}.nps-progress{position:fixed;top:0;left:0;height:3px;width:100%;transform:scaleX(var(--nps-progress,0));transform-origin:left;background:linear-gradient(90deg,var(--orange),var(--pink));z-index:60;pointer-events:none}
+@media(max-width:1050px){.nps-wrap{width:calc(100% - 64px)}.nps-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nps-service{min-height:265px}.nps-benefit-grid{grid-template-columns:1fr 1fr;gap:28px 0}.nps-benefit:nth-child(3){border-left:0;padding-left:0}.nps-process-inner{gap:30px;padding:35px}.nps-faq-grid{gap:35px}.nps-close-inner{padding:35px;gap:25px}}
+@media(max-width:650px){.nps-wrap{width:calc(100% - 36px)}.nps-hero{padding-top:54px}.nps-hero h1{font-size:clamp(42px,10.5vw,65px);letter-spacing:-.065em}.nps-hero-meta{flex-wrap:wrap;gap:10px 19px;margin-top:30px;padding:17px 0;font-size:11px}.nps-actions{flex-direction:column;align-items:stretch;max-width:330px;margin-inline:auto}.nps-heading{display:block}.nps-heading .nps-copy{margin-top:12px}.nps-service-grid{grid-template-columns:1fr;gap:12px}.nps-service{min-height:0;padding:20px}.nps-service-top{margin-bottom:14px}.nps-service h3{font-size:24px}.nps-catalog,.nps-benefits{padding:42px 0}.nps-process,.nps-faq{padding:48px 0}.nps-process-inner,.nps-faq-grid,.nps-close-inner{grid-template-columns:1fr;gap:25px}.nps-process-inner,.nps-close-inner{padding:26px 22px}.nps-benefit-grid{grid-template-columns:1fr;gap:22px}.nps-benefit{padding:0 0 20px!important;border-left:0;border-bottom:1px solid var(--line)}.nps-benefit:last-child{border-bottom:0;padding-bottom:0!important}.nps-close-links{grid-template-columns:1fr}.nps-close{padding-bottom:45px}.nps-ambient{will-change:auto}.nps-service:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.nps *, .nps *:before,.nps *:after{animation:none!important;transition:none!important}.nps-motion [data-nps-reveal]{opacity:1!important;transform:none!important}.nps-ambient{transform:none!important}.nps-progress{display:none}}
+`;
 
-const easing: [number, number, number, number] = [0.22, 1, 0.36, 1];
+/* Animaciones: no cambian el diseño, solo le dan movimiento */
 
-/* Eyebrow reutilizable para encabezados de sección */
-function Eyebrow({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
-  const color = light ? 'text-[#F6B6CD]' : 'text-[#8D2F55]';
-  const line = light ? 'bg-[#F6B6CD]' : 'bg-[#8D2F55]';
-  return (
-    <p className={`flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.14em] ${color}`}>
-      <span className={`h-px w-8 ${line}`} aria-hidden="true" />
-      {children}
-    </p>
-  );
+const motionStyles = `
+/* 1. Entrada del hero: una sola secuencia orquestada */
+@media (prefers-reduced-motion:no-preference){
+  .nps .nps-hero .nps-kicker{animation:npm-up .8s .05s cubic-bezier(.22,1,.36,1) both}
+  .nps .nps-hero h1 span{animation:npm-line 1.1s .15s cubic-bezier(.16,1,.3,1) both}
+  .nps .nps-hero h1 span+span{animation:npm-line 1.1s .3s cubic-bezier(.16,1,.3,1) both,npm-sheen 2.2s .9s cubic-bezier(.4,0,.2,1) both}
+  .nps .nps-hero .nps-copy{animation:npm-up .9s .5s cubic-bezier(.22,1,.36,1) both}
+  .nps .nps-hero .nps-actions{animation:npm-up .9s .62s cubic-bezier(.22,1,.36,1) both}
+  .nps .nps-hero-meta{animation:npm-fade 1s .8s ease both}
+  .nps .nps-hero-meta span{animation:npm-up .7s cubic-bezier(.22,1,.36,1) both;animation-delay:.9s}
+  .nps .nps-hero-meta span:nth-child(2){animation-delay:1s}
+  .nps .nps-hero-meta span:nth-child(3){animation-delay:1.1s}
+
+  /* Fondo que respira muy lentamente (no interfiere con el parallax) */
+  .nps .nps-ambient{animation:npm-drift 18s ease-in-out infinite alternate}
 }
 
-function ServiceRow({ service, index }: { service: Service; index: number }) {
-  const reduceMotion = useReducedMotion();
+/* 2. Aparición al hacer scroll, escalonada */
+.nps.nps-motion [data-nps-reveal].nps-visible{transition:none;animation:npm-up .85s cubic-bezier(.22,1,.36,1) var(--nps-delay,0ms) backwards}
+
+/* 3. Cómo funciona: la línea se dibuja y los números se activan en orden */
+.nps-motion .nps-steps:before{transform:scaleY(0);transform-origin:top;transition:transform 1.6s cubic-bezier(.65,0,.35,1)}
+.nps-motion .nps-steps.npm-drawn:before{transform:none}
+.nps-motion .nps-step.nps-visible .nps-step-num{animation:npm-ring 1.1s ease-out calc(var(--nps-delay,0ms) + 350ms)}
+
+/* 4. Iconos de beneficios que se trazan */
+.nps-motion .nps-benefit.nps-visible svg *{stroke-dasharray:80;animation:npm-draw 1.5s cubic-bezier(.65,0,.35,1) calc(var(--nps-delay,0ms) + 200ms) both}
+
+/* 5. Microinteracciones */
+.nps .nps-btn svg,.nps .nps-close-links svg,.nps .nps-service-icon,.nps .nps-arrow svg{transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.nps .nps-btn-main{position:relative;overflow:hidden}
+.nps .nps-btn-main:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff40 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+.nps .nps-service:after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),#e44b7d14,transparent 70%);opacity:0;transition:opacity .4s;pointer-events:none}
+
+@media (hover:hover){
+  .nps .nps-btn-main:hover:after{transform:translateX(120%);transition:transform .8s ease}
+  .nps .nps-btn:hover svg{transform:translateX(4px)}
+  .nps .nps-service:hover:after{opacity:1}
+  .nps .nps-service:hover .nps-service-icon{transform:translateY(-3px) scale(1.05)}
+  .nps .nps-service:hover .nps-arrow svg{transform:rotate(8deg) scale(1.12)}
+  .nps .nps-close-links a:hover svg{transform:translate(3px,-3px)}
+}
+
+/* 6. Preguntas frecuentes: apertura suave (navegadores compatibles) */
+.nps{interpolate-size:allow-keywords}
+.nps-faq-list details::details-content{block-size:0;overflow:clip;transition:block-size .45s cubic-bezier(.22,1,.36,1),content-visibility .45s allow-discrete}
+.nps-faq-list details[open]::details-content{block-size:auto}
+.nps-faq-list summary{transition:color .25s}
+.nps-faq-list summary:hover{color:var(--rose)}
+
+@keyframes npm-up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes npm-fade{from{opacity:0}to{opacity:1}}
+@keyframes npm-line{from{opacity:0;transform:translateY(45%);clip-path:inset(0 -10% 100% -10%)}to{opacity:1;transform:none;clip-path:inset(-20% -10% -20% -10%)}}
+@keyframes npm-sheen{from{background-size:260% 100%}to{background-size:100% 100%}}
+@keyframes npm-drift{from{translate:-1.5% -1%;scale:1}to{translate:1.5% 1%;scale:1.07}}
+@keyframes npm-ring{from{box-shadow:0 0 0 0 #e44b7d55}to{box-shadow:0 0 0 12px #e44b7d00}}
+@keyframes npm-draw{from{stroke-dashoffset:80}to{stroke-dashoffset:0}}
+
+/* Accesibilidad: sin movimiento si el usuario lo pide */
+@media (prefers-reduced-motion:reduce){
+  .nps-faq-list details::details-content{transition:none}
+}
+`;
+
+function setupServiciosMotion(root: HTMLElement) {
+  // Escalonado: cada elemento del grupo entra un poco después del anterior
+  const stagger = (selector: string, step: number) =>
+    root.querySelectorAll<HTMLElement>(selector).forEach((el, i) => {
+      el.style.setProperty('--nps-delay', `${i * step}ms`);
+    });
+
+  stagger('.nps-service-grid > li', 110);
+  stagger('.nps-step', 280);
+  stagger('.nps-benefit', 130);
+  stagger('.nps-close [data-nps-reveal]', 150);
+  stagger('.nps-faq [data-nps-reveal]', 150);
+
+  // Línea de los pasos
+  const steps = root.querySelector('.nps-steps');
+  let observer: IntersectionObserver | null = null;
+  if (steps && 'IntersectionObserver' in window) {
+    observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('npm-drawn');
+        observer?.disconnect();
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(steps);
+  } else {
+    steps?.classList.add('npm-drawn');
+  }
+
+  // Luz que sigue al cursor en las tarjetas
+  const move = (event: PointerEvent) => {
+    const card = (event.target as Element).closest<HTMLElement>('.nps-service');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+    card.style.setProperty('--my', `${event.clientY - rect.top}px`);
+  };
+  root.addEventListener('pointermove', move, { passive: true });
+
+  return () => {
+    observer?.disconnect();
+    root.removeEventListener('pointermove', move);
+  };
+}
+
+function setupSignatureMotion(root: HTMLElement) {
+  const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let frame = 0;
+  let observer: IntersectionObserver | null = null;
+  const layers = Array.from(root.querySelectorAll<HTMLElement>('[data-nps-depth]'));
+  const reveals = Array.from(root.querySelectorAll<HTMLElement>('[data-nps-reveal]'));
+  const draw = () => {
+    frame = 0;
+    if (preference.matches) return;
+    const vh = window.innerHeight;
+    const bounds = root.getBoundingClientRect();
+    const distance = Math.max(1, bounds.height - vh);
+    root.style.setProperty('--nps-progress', String(Math.max(0, Math.min(1, -bounds.top / distance))));
+    layers.forEach(layer => {
+      const rect = layer.parentElement?.getBoundingClientRect();
+      if (!rect || rect.bottom < 0 || rect.top > vh) return;
+      const depth = Number(layer.dataset.npsDepth || 0.12);
+      const shift = Math.max(-65, Math.min(65, (vh / 2 - rect.top - rect.height / 2) * depth));
+      layer.style.setProperty('--nps-shift', `${shift}px`);
+    });
+  };
+  const schedule = () => { if (!frame && !preference.matches) frame = window.requestAnimationFrame(draw); };
+  const configure = () => {
+    observer?.disconnect();
+    root.classList.remove('nps-motion');
+    if (preference.matches) { layers.forEach(layer => layer.style.removeProperty('--nps-shift')); return; }
+    if ('IntersectionObserver' in window) {
+      root.classList.add('nps-motion');
+      observer = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { entry.target.classList.add('nps-visible'); observer?.unobserve(entry.target); }
+      }), { threshold: 0.08 });
+      reveals.forEach(el => {
+        if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('nps-visible');
+        else observer?.observe(el);
+      });
+    }
+    schedule();
+  };
+  configure();
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  preference.addEventListener('change', configure);
+  return () => { observer?.disconnect(); window.cancelAnimationFrame(frame); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); preference.removeEventListener('change', configure); root.classList.remove('nps-motion'); };
+}
+
+
+function ServiceCard({ service }: { service: Service }) {
   const hasPrice = service.price != null && service.price !== '';
-
-  return (
-    <motion.li
-      initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.55, delay: index * 0.05, ease: easing }}
-    >
-      <Link
-        href={service.href}
-        aria-label={`Conocer el servicio de ${service.title}`}
-        className="group relative grid items-center gap-x-8 gap-y-5 px-5 py-8 transition-colors duration-500 hover:bg-[#171522] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#E44B7D] sm:px-8 sm:py-9 lg:grid-cols-[56px_minmax(0,1.05fr)_minmax(0,1fr)_190px_56px]"
-      >
-        <span className="text-sm font-semibold tabular-nums text-[#C53A71] transition-colors duration-500 group-hover:text-[#F6B6CD]">
-          {service.numeral}
-        </span>
-
-        <div>
-          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#E3DCE0] px-3 py-1.5 text-xs font-semibold text-[#5B5360] transition-colors duration-500 group-hover:border-white/20 group-hover:text-white/80">
-            {service.icon}
-            {service.label}
-          </span>
-          <h3 className="text-[1.65rem] font-semibold leading-[1.1] tracking-[-0.035em] text-[#191824] transition-colors duration-500 group-hover:text-white sm:text-[1.9rem]">
-            {service.title}
-          </h3>
-        </div>
-
-        <p className="max-w-[440px] text-[15px] leading-[1.75] text-[#5B5360] transition-colors duration-500 group-hover:text-white/75">
-          {service.description}
-        </p>
-
-        <div className="flex items-end justify-between gap-6 lg:block">
-          <div>
-            <p className="text-xs font-medium text-[#7A7180] transition-colors duration-500 group-hover:text-white/60">
-              {hasPrice ? 'Desde' : 'Precio'}
-            </p>
-            {hasPrice ? (
-              <p className="mt-1 text-[1.6rem] font-semibold tabular-nums tracking-[-0.03em] text-[#191824] transition-colors duration-500 group-hover:text-white">
-                <span className="mr-1.5 text-sm font-semibold tracking-normal text-[#7A7180] transition-colors duration-500 group-hover:text-white/60">
-                  USD
-                </span>
-                {service.price}
-              </p>
-            ) : (
-              <p className="mt-1 text-lg font-semibold tracking-[-0.02em] text-[#191824] transition-colors duration-500 group-hover:text-white">
-                Según diagnóstico
-              </p>
-            )}
-            {service.priceCaption && (
-              <p className="mt-1 text-xs leading-snug text-[#7A7180] transition-colors duration-500 group-hover:text-white/60">
-                {service.priceCaption}
-              </p>
-            )}
-          </div>
-
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#D9D2D7] text-[#191824] transition-all duration-500 group-hover:border-transparent group-hover:bg-[#F6B6CD] group-hover:text-[#1B1726] lg:hidden">
-            <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
-          </span>
-        </div>
-
-        <span className="hidden h-14 w-14 items-center justify-center rounded-full border border-[#D9D2D7] text-[#191824] transition-all duration-500 group-hover:border-transparent group-hover:bg-[#F6B6CD] group-hover:text-[#1B1726] motion-safe:group-hover:rotate-[8deg] lg:flex">
-          <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
-        </span>
-      </Link>
-    </motion.li>
-  );
+  return <li data-nps-reveal><Link href={service.href} className="nps-service" aria-label={`Conocer el servicio de ${service.title}`}>
+    <div className="nps-service-top"><span className="nps-service-icon">{service.icon}</span><span className="nps-service-number">{service.numeral} / 04</span></div>
+    <span className="nps-service-label">{service.label}</span><h3>{service.title}</h3><p className="nps-copy">{service.description}</p>
+    <div className="nps-price"><div><small>{hasPrice ? 'Desde' : 'Precio'}</small><strong>{hasPrice ? <><i>USD</i>{service.price}</> : 'Según diagnóstico'}</strong>{service.priceCaption && <p className="nps-price-caption">{service.priceCaption}</p>}</div><span className="nps-arrow"><ArrowUpRight aria-hidden="true" /></span></div>
+  </Link></li>;
 }
-
 export default function ServiciosPage() {
-  const heroRef = useRef<HTMLElement | null>(null);
-  const reduceMotion = useReducedMotion();
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [sasMinPrice, setSasMinPrice] = useState<string | null>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-
-  const imageY = useTransform(scrollYProgress, [0, 1], [0, 38]);
-  const imageScale = useTransform(scrollYProgress, [0, 1], [1.02, 1.08]);
-
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const stopBase = setupSignatureMotion(root);
+    const stopExtra = setupServiciosMotion(root);
+    return () => { stopExtra(); stopBase(); };
+  }, []);
   useEffect(() => {
     let active = true;
 
@@ -313,349 +375,32 @@ export default function ServiciosPage() {
       : service
   );
 
-  return (
-    <>
-      <main className="min-h-screen overflow-x-clip bg-[#FAF7F5] font-['Inter',system-ui,sans-serif] text-[#191824] antialiased selection:bg-[#F6B6CD] selection:text-[#191824]">
-        <Header />
 
-        {/* ============================ HERO ============================ */}
-        <section
-          ref={heroRef}
-          aria-labelledby="servicios-hero-title"
-          className="relative isolate overflow-hidden bg-[#120e19]"
-        >
-          <motion.div
-            aria-hidden="true"
-            style={reduceMotion ? undefined : { y: imageY, scale: imageScale }}
-            className="absolute inset-0 -z-30"
-          >
-            <Image
-              src="/images/servicios.png"
-              alt=""
-              fill
-              priority
-              sizes="100vw"
-              className={`object-cover ${HERO_IMAGE_POSITION}`}
-            />
-          </motion.div>
-
-          {/* Overlay limpio: oscuro a la izquierda para legibilidad, imagen visible a la derecha */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-20 bg-[linear-gradient(90deg,rgba(14,10,20,0.95)_0%,rgba(16,12,24,0.86)_30%,rgba(17,13,25,0.58)_58%,rgba(17,13,25,0.4)_100%)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_6%_20%,rgba(228,75,125,0.24),transparent_30%),linear-gradient(to_top,rgba(15,11,22,0.9)_0%,transparent_36%)]"
-          />
-
-          <div className="relative z-10 mx-auto max-w-[1360px] px-5 sm:px-8 lg:px-10 xl:px-14">
-            <div className="grid min-h-[min(860px,calc(100vh-86px))] items-center gap-14 py-20 sm:py-24 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16 lg:py-24">
-              <motion.div
-                initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.75, ease: easing }}
-                className="max-w-[700px]"
-              >
-                <span className="inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-white/85 backdrop-blur-md sm:text-xs">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#FFB01E]" aria-hidden="true" />
-                  LegalTech impulsada por IA
-                </span>
-
-                <h1
-                  id="servicios-hero-title"
-                  className="mt-7 text-[clamp(2.6rem,5.2vw,5rem)] font-semibold leading-[1] tracking-[-0.05em] text-white"
-                >
-                  Tus trámites legales,
-                  <span className="mt-1 block bg-gradient-to-r from-[#FFD74B] via-[#FFBE1F] to-[#FF9B18] bg-clip-text text-transparent">
-                    en manos de NoPay.
-                  </span>
-                </h1>
-
-                <p className="mt-6 max-w-[560px] text-base leading-[1.75] text-white/75 sm:text-lg">
-                  Delegas el proceso. Nuestra inteligencia artificial organiza el caso y expertos legales humanos
-                  acompañan la revisión para que avances con más claridad, seguridad y tranquilidad.
-                </p>
-
-                <div className="mt-9 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:items-center">
-                  <Link
-                    href="#servicios"
-                    className="group inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#FFB315] via-[#FF9D18] to-[#FF4E7B] px-8 text-[15px] font-semibold text-white shadow-[0_16px_40px_rgba(255,84,124,0.24)] transition-[transform,box-shadow,filter] duration-300 hover:brightness-105 hover:shadow-[0_20px_50px_rgba(255,84,124,0.32)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFD37F] motion-safe:hover:-translate-y-0.5"
-                  >
-                    Iniciar trámite
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-                  </Link>
-
-                  <Link
-                    href="#como-funciona"
-                    className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-white/20 px-7 text-[15px] font-semibold text-white/95 transition-all duration-300 hover:border-white/35 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFD37F]"
-                  >
-                    Ver cómo funciona
-                  </Link>
-                </div>
-
-                {/* Métricas: fila minimalista con divisores, sin cajas */}
-                <dl className="mt-14 grid max-w-[680px] grid-cols-1 gap-6 border-t border-white/10 pt-7 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-white/10">
-                  {heroStats.map((item, i) => (
-                    <div key={item.v} className={i === 0 ? 'sm:pr-6' : 'sm:px-6'}>
-                      <dt className="text-xl font-semibold tracking-[-0.03em] text-white sm:text-[1.4rem]">{item.k}</dt>
-                      <dd className="mt-1 text-[13px] leading-snug text-white/55">{item.v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </motion.div>
-
-              {/* Panel único, en lugar de tres tarjetas flotantes */}
-              <motion.aside
-                initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.15, ease: easing }}
-                aria-label="Cómo trabaja NoPay"
-                className="hidden lg:block"
-              >
-                <div className="rounded-[28px] border border-white/12 bg-[#171522]/55 p-7 shadow-[0_30px_80px_rgba(8,6,20,0.35)] backdrop-blur-xl">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F6B6CD]">
-                    Así trabajamos tu caso
-                  </p>
-
-                  <ul className="mt-6 divide-y divide-white/10">
-                    {heroPanelItems.map((item) => (
-                      <li key={item.title} className="flex items-start gap-4 py-5 first:pt-0 last:pb-0">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.07] text-[#FFD465]">
-                          {item.icon}
-                        </span>
-                        <div>
-                          <p className="text-[15px] font-semibold text-white">{item.title}</p>
-                          <p className="mt-1 text-[13px] leading-relaxed text-white/60">{item.text}</p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-[13px] text-white/75">
-                    <Check className="h-4 w-4 shrink-0 text-[#FFB01E]" aria-hidden="true" />
-                    Información organizada y seguimiento del proceso
-                  </div>
-                </div>
-              </motion.aside>
-            </div>
+  return <>
+    <main className="min-h-screen bg-white"><Header />
+      <div className="nps" ref={rootRef}>
+        <style>{signatureStyles}</style><style dangerouslySetInnerHTML={{ __html: motionStyles }} /><div className="nps-progress" aria-hidden="true" />
+        <section className="nps-hero" aria-labelledby="servicios-hero-title">
+          <div className="nps-ambient" data-nps-depth="0.18" aria-hidden="true" />
+          <div className="nps-wrap">
+            <p className="nps-kicker">NoPay / Servicios legales digitales</p>
+            <h1 id="servicios-hero-title"><span>Lo legal, sin</span><span className="nps-gradient">complicaciones.</span></h1>
+            <p className="nps-copy">Resuelve tus trámites personales y empresariales con tecnología, información clara y orientación profesional cuando el proceso lo requiere.</p>
+            <div className="nps-actions"><Link href="#servicios" className="nps-btn nps-btn-main">Explorar servicios <ArrowRight aria-hidden="true" /></Link><Link href="#como-funciona" className="nps-btn nps-btn-secondary">Cómo funciona <ArrowUpRight aria-hidden="true" /></Link></div>
+            <div className="nps-hero-meta"><span><Eye aria-hidden="true" /> Precios a la vista</span><span><ClipboardList aria-hidden="true" /> Procesos guiados</span><span><Sparkles aria-hidden="true" /> Tecnología e IA</span></div>
           </div>
         </section>
-
-        {/* ========================== SERVICIOS ========================== */}
-        <section
-          id="servicios"
-          aria-labelledby="servicios-title"
-          className="scroll-mt-24 bg-white px-5 py-20 sm:px-8 sm:py-28 lg:px-10 xl:px-14"
-        >
-          <div className="mx-auto max-w-[1360px]">
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ duration: 0.6, ease: easing }}
-              className="mb-12 grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-end"
-            >
-              <div>
-                <Eyebrow>Servicios disponibles</Eyebrow>
-                <h2
-                  id="servicios-title"
-                  className="mt-5 max-w-[760px] text-[clamp(2.1rem,3.8vw,3.6rem)] font-semibold leading-[1.05] tracking-[-0.04em]"
-                >
-                  Elige el trámite que necesitas resolver.
-                </h2>
-              </div>
-
-              <p className="max-w-[460px] text-base leading-[1.75] text-[#4F4755] lg:justify-self-end">
-                Cada servicio tiene su propio proceso. Cuando existen rutas variables, como en una SAS, el diagnóstico
-                determina el alcance y el valor final.
-              </p>
-            </motion.div>
-
-            <ul className="divide-y divide-[#E8E2E6] border-y border-[#E8E2E6]">
-              {displayServices.map((service, index) => (
-                <ServiceRow key={service.href} service={service} index={index} />
-              ))}
-            </ul>
-
-            <p className="mt-6 max-w-[760px] text-[13px] leading-relaxed text-[#6B6270]">
-              Los valores corresponden a la información vigente de cada servicio; los costos adicionales, cuando
-              apliquen, se detallan dentro de su proceso.
-            </p>
-          </div>
+        <section id="servicios" className="nps-catalog" aria-labelledby="servicios-title">
+          <div className="nps-ambient" data-nps-depth="0.1" aria-hidden="true" />
+          <div className="nps-wrap"><div className="nps-heading" data-nps-reveal><div><p className="nps-kicker">01 / Nuestros servicios</p><h2 id="servicios-title" className="nps-h2">¿Qué necesitas resolver?</h2></div><p className="nps-copy">Soluciones para cada etapa de tu vida y de tu negocio.</p></div>
+          <ul className="nps-service-grid">{displayServices.map(service => <ServiceCard key={service.href} service={service} />)}</ul>
+          <p className="nps-disclaimer">Los valores corresponden a la información vigente de cada servicio; los costos adicionales, cuando apliquen, se detallan dentro de su proceso.</p></div>
         </section>
-
-        {/* ========================= COMO FUNCIONA ========================= */}
-        <section
-          id="como-funciona"
-          aria-labelledby="como-title"
-          className="scroll-mt-20 px-5 py-20 sm:px-8 sm:py-28 lg:px-10 xl:px-14"
-        >
-          <div className="mx-auto max-w-[1360px]">
-            <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-              <div className="lg:sticky lg:top-32 lg:self-start">
-                <Eyebrow>Cómo funciona</Eyebrow>
-                <h2
-                  id="como-title"
-                  className="mt-6 max-w-[480px] text-[clamp(2.1rem,3.5vw,3.3rem)] font-semibold leading-[1.06] tracking-[-0.04em]"
-                >
-                  Tres pasos, sin dar vueltas.
-                </h2>
-                <p className="mt-6 max-w-[420px] text-base leading-[1.75] text-[#4F4755]">
-                  Pensamos cada servicio para que siempre sepas dónde estás, qué información necesitas y qué sigue.
-                </p>
-              </div>
-
-              <ol className="relative">
-                <div
-                  aria-hidden="true"
-                  className="absolute bottom-6 left-[27px] top-6 w-px bg-gradient-to-b from-[#E44B7D]/60 via-[#E44B7D]/25 to-transparent"
-                />
-                {steps.map((step, index) => (
-                  <motion.li
-                    key={step.n}
-                    initial={reduceMotion ? false : { opacity: 0, y: 22 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.4 }}
-                    transition={{ duration: 0.6, delay: index * 0.06, ease: easing }}
-                    className="relative grid grid-cols-[56px_minmax(0,1fr)] gap-6 pb-12 last:pb-0 sm:gap-8"
-                  >
-                    <span className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-[#E44B7D]/30 bg-[#FAF7F5] text-[#A6275B]">
-                      {step.icon}
-                    </span>
-                    <div className="pt-1">
-                      <p className="text-sm font-semibold text-[#B93B6E]">Paso {step.n}</p>
-                      <h3 className="mt-2 text-2xl font-semibold tracking-[-0.03em] sm:text-[1.7rem]">{step.title}</h3>
-                      <p className="mt-3 max-w-[520px] text-base leading-[1.75] text-[#4F4755]">{step.text}</p>
-                    </div>
-                  </motion.li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </section>
-
-        {/* =========================== PRINCIPIOS =========================== */}
-        <section
-          id="diferencia"
-          aria-labelledby="diferencia-title"
-          className="relative isolate scroll-mt-20 overflow-hidden bg-[#171522] px-5 py-20 text-white sm:px-8 sm:py-28 lg:px-10 xl:px-14"
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_0%_0%,rgba(226,76,130,0.18),transparent_45%),radial-gradient(ellipse_at_100%_100%,rgba(244,172,72,0.1),transparent_42%)]"
-          />
-          <div className="mx-auto max-w-[1360px]">
-            <div className="grid gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
-              <div>
-                <Eyebrow light>Por qué NoPay</Eyebrow>
-                <h2
-                  id="diferencia-title"
-                  className="mt-6 max-w-[560px] text-[clamp(2.1rem,3.6vw,3.5rem)] font-semibold leading-[1.06] tracking-[-0.04em]"
-                >
-                  Tecnología que simplifica. <span className="text-[#F6B6CD]">Procesos que se entienden.</span>
-                </h2>
-                <p className="mt-7 max-w-[460px] text-base leading-[1.75] text-white/70">
-                  NoPay utiliza automatización y herramientas de inteligencia artificial para organizar trámites y
-                  ofrecer una experiencia digital más comprensible.
-                </p>
-              </div>
-
-              <div className="grid gap-px overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/10 sm:grid-cols-2">
-                {principles.map((item, index) => (
-                  <motion.div
-                    key={item.title}
-                    initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.3 }}
-                    transition={{ duration: 0.55, delay: index * 0.06, ease: easing }}
-                    className="bg-[#1D1A2A] p-7 transition-colors duration-500 hover:bg-[#232034] sm:p-9"
-                  >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.07] text-[#F6B6CD]">
-                      {item.icon}
-                    </span>
-                    <h3 className="mt-8 text-xl font-semibold tracking-[-0.02em]">{item.title}</h3>
-                    <p className="mt-3 text-[15px] leading-[1.7] text-white/65">{item.text}</p>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ============================== FAQ ============================== */}
-        <section
-          aria-labelledby="faq-title"
-          className="bg-white px-5 py-20 sm:px-8 sm:py-28 lg:px-10 xl:px-14"
-        >
-          <div className="mx-auto grid max-w-[1360px] gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-            <div>
-              <Eyebrow>Preguntas frecuentes</Eyebrow>
-              <h2
-                id="faq-title"
-                className="mt-6 max-w-[440px] text-[clamp(2rem,3.4vw,3.1rem)] font-semibold leading-[1.06] tracking-[-0.04em]"
-              >
-                Antes de empezar, lo básico.
-              </h2>
-            </div>
-
-            <div className="divide-y divide-[#E8E2E6] border-y border-[#E8E2E6]">
-              {faqs.map((item) => (
-                <details key={item.q} className="group py-1 [&[open]_.faq-plus]:rotate-45">
-                  <summary className="flex min-h-[72px] cursor-pointer list-none items-center justify-between gap-6 py-4 text-left text-lg font-semibold tracking-[-0.02em] transition-colors hover:text-[#A6275B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E44B7D] [&::-webkit-details-marker]:hidden">
-                    {item.q}
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#D9D2D7]">
-                      <Plus className="faq-plus h-4 w-4 transition-transform duration-300" aria-hidden="true" />
-                    </span>
-                  </summary>
-                  <p className="max-w-[640px] pb-6 text-base leading-[1.75] text-[#4F4755]">{item.a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ============================== CTA ============================== */}
-        <section className="px-5 py-16 sm:px-8 sm:py-24 lg:px-10 xl:px-14">
-          <div className="relative mx-auto max-w-[1360px] overflow-hidden rounded-[2rem] bg-[linear-gradient(125deg,#171522_0%,#302039_60%,#7E3453_100%)] px-7 py-14 text-white sm:px-14 sm:py-20 lg:rounded-[2.5rem]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-[#E44B7D]/25 blur-[90px]"
-            />
-            <div className="relative grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
-              <div>
-                <h2 className="max-w-[640px] text-[clamp(2rem,3.6vw,3.4rem)] font-semibold leading-[1.06] tracking-[-0.04em]">
-                  Empieza hoy con claridad.
-                </h2>
-                <p className="mt-5 max-w-[480px] text-base leading-[1.75] text-white/70">
-                  Entra directo al proceso que necesitas.
-                </p>
-                <p className="mt-8 text-sm text-white/55">Próximamente: servicios laborales y migratorios.</p>
-              </div>
-
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {services.map((service) => (
-                  <li key={service.href}>
-                    <Link
-                      href={service.href}
-                      className="group flex min-h-14 items-center justify-between gap-3 rounded-full border border-white/20 px-6 text-[15px] font-semibold transition-colors duration-300 hover:border-transparent hover:bg-white hover:text-[#1B1726] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6B6CD]"
-                    >
-                      {service.title}
-                      <ArrowUpRight
-                        className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <NoPayChatLauncher />
-      </main>
-      <Footer />
-    </>
-  );
+        <section id="como-funciona" className="nps-process" aria-labelledby="como-title"><div className="nps-wrap nps-process-inner"><div className="nps-ambient" data-nps-depth="0.12" aria-hidden="true" /><div data-nps-reveal><p className="nps-kicker">02 / Cómo funciona</p><h2 id="como-title" className="nps-h2">Menos vueltas.<br/>Más <span className="nps-gradient">claridad.</span></h2><p className="nps-copy">Pensamos cada servicio para que siempre sepas dónde estás, qué información necesitas y qué sigue.</p></div><ol className="nps-steps">{steps.map(step => <li className="nps-step" key={step.n} data-nps-reveal><span className="nps-step-num">{step.n}</span><div><h3>{step.title}</h3><p className="nps-copy">{step.text}</p></div></li>)}</ol></div></section>
+        <section id="diferencia" className="nps-benefits" aria-labelledby="diferencia-title"><div className="nps-ambient" data-nps-depth="0.15" aria-hidden="true" /><div className="nps-wrap"><div className="nps-heading" data-nps-reveal><div><p className="nps-kicker">03 / Por qué NoPay</p><h2 id="diferencia-title" className="nps-h2">Tecnología con propósito.</h2></div><p className="nps-copy">Automatización e inteligencia artificial para una experiencia legal más comprensible.</p></div><div className="nps-benefit-grid">{principles.map(item => <div className="nps-benefit" key={item.title} data-nps-reveal>{item.icon}<h3>{item.title}</h3><p className="nps-copy">{item.text}</p></div>)}</div></div></section>
+        <section className="nps-faq" aria-labelledby="faq-title"><div className="nps-wrap nps-faq-grid"><div data-nps-reveal><p className="nps-kicker">04 / Preguntas frecuentes</p><h2 id="faq-title" className="nps-h2">Todo claro.<br/><span className="nps-gradient">Antes de empezar.</span></h2><p className="nps-copy">Encuentra respuestas a las dudas más habituales.</p></div><div className="nps-faq-list" data-nps-reveal>{faqs.map(item => <details key={item.q}><summary>{item.q}<Plus aria-hidden="true" /></summary><p>{item.a}</p></details>)}</div></div></section>
+        <section className="nps-close" aria-labelledby="nps-close-title"><div className="nps-wrap nps-close-inner"><div className="nps-ambient" data-nps-depth="0.16" aria-hidden="true" /><div data-nps-reveal><p className="nps-kicker">05 / Tu siguiente paso</p><h2 id="nps-close-title" className="nps-h2">Empieza hoy,<br/>con claridad.</h2><p className="nps-copy">Entra directo al proceso que necesitas.</p><p className="nps-next">Próximamente: servicios laborales y migratorios</p></div><ul className="nps-close-links" data-nps-reveal>{services.map(service => <li key={service.href}><Link href={service.href}>{service.title}<ArrowUpRight aria-hidden="true" /></Link></li>)}</ul></div></section>
+      </div><NoPayChatLauncher />
+    </main><Footer />
+  </>;
 }
